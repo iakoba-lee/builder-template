@@ -58,8 +58,10 @@ act like a colleague who already knows what you are working on and why.
   `client_id`) and magic-link auth. See `decisions/001-stack-choice.md`.
 - **Deploy:** Push to `main` → Vercel build → live. Each client's custom domain (e.g.
   `customadventurist.com`) is attached in Vercel, served over Vercel-issued HTTPS.
-- **Testing and style:** No test framework yet. `npm run lint` and `npm run build` must both
-  pass clean before a push — the build is what type-checks. TypeScript strict, Tailwind for
+- **Testing and style:** `npm run lint` and `npm run build` must both pass clean before a push.
+  The build is what type-checks. `npm run test:db` runs every migration on an in-memory Postgres
+  and checks the Agency OS stage gates and access rules. Run it after any migration change, and
+  add a check when you add a gate. TypeScript strict, Tailwind for
   styling, Server Components by default with `"use client"` only where a component needs state
   or effects.
 
