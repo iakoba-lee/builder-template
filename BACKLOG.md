@@ -15,11 +15,24 @@ into a sprint they don't belong in. Pull from here when planning the next sprint
   Kimball AI, not just Custom Adventurist.
 - **Billing / commission tracking.** No automated tracking of the agency's cut of brand deals
   yet — currently out of scope per spec 001.
-- **Brand-management CRM (on hold until the process is mapped).** A version of the current CRM
-  that needs less manual data entry and shows more metrics, so gaps in the agency's deal process
-  are visible. Blocked on the process audit — map the workflow first, then decide what to build.
-- **Automatic script generation (on hold until the process is mapped).** Generate a draft
-  content script when a brand's product briefing is entered. Same blocker as the CRM.
+- **Agency OS, after the core (deferred from Sprint 6, see `specs/003-agency-os-core.md`).**
+  - Mercury payment matching
+  - Gmail thread reply flags
+  - Calendar sync of shoot and post dates
+  - Drive footage folders
+  - Slack digest and pings
+  - REST API, MCP server and webhooks
+  - editor and creator logins
+  - creator dashboard
+  - payout runs
+  - admin portal and timing reports
+  - a revert button for changes
+  - Google sign-in.
+
+  The brand-management CRM item that used to be here is now scoped into Sprint 6 as Agency OS.
+- **Automatic script generation.** Generate a draft content script when a brand's product
+  briefing is entered. The deal process is now mapped (19 stages), so this is no longer blocked.
+  It would fit at the Scripted stage in Agency OS.
 - **Internal case studies page.** One place to show past campaigns: links to the videos on
   each platform, plus views, likes, comments, and link clicks (data the agency already has).
   Sales need either a brand-provided number or a later tracking approach (cookies/attribution —
