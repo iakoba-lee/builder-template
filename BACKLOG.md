@@ -55,3 +55,6 @@ into a sprint they don't belong in. Pull from here when planning the next sprint
 - **Grokbot link management.** Let Grokbot create and edit links (and related admin actions)
   without a human in the admin UI. Open question: expose a small authenticated API for the
   bot, or have Grokbot Desktop log into the existing admin and drive the UI.
+- **More single-platform short options in "deliverable requested".** Add X, Threads and Snapchat
+  to `DELIVERABLE_REQUEST_OPTIONS` in `lib/agency-os/stages.ts` when a brand asks for them. Jacob
+  wants them later, not now (2026-12-09).
