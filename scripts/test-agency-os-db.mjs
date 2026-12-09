@@ -129,7 +129,8 @@ ok(deal.stage === "new_contact", "API insert is forced to New Contact");
 ok(deal.created_by === member["pc@x.com"], "created_by stamped");
 
 let res = await as("pc@x.com", () => one(`select move_deal($1, 'negotiating') r`, [deal.id]));
-ok(res.r.ok === false && res.r.missing.includes("Gmail thread link") && res.r.missing.includes("First reply sent"),
+ok(res.r.ok === false && res.r.missing.includes("Gmail thread link") && res.r.missing.includes("First reply sent")
+   && res.r.missing.includes("Deliverable requested"),
   "gate refuses with missing list: " + JSON.stringify(res.r.missing));
 ok((await one(`select count(*)::int n from stage_history where deal_id = $1`, [deal.id])).n === 0,
   "refused move writes no history");
@@ -144,7 +145,7 @@ ok((await throws(() => as("other@x.com", () => q(`select move_deal($1, 'lost', '
 
 await as("pc@x.com", async () => {
   await q(`update deals set direction = 'inbound', channel = 'email', gmail_thread_url = 'https://mail/1',
-           deliverable_requested = 'YT integration + Short' where id = $1`, [deal.id]);
+           deliverable_requested = array['long_form','short_youtube'] where id = $1`, [deal.id]);
   await q(`insert into deal_checks (deal_id, key) values ($1, 'first_reply_sent'), ($1, 'lead_fit')`, [deal.id]);
 });
 res = await as("pc@x.com", () => one(`select move_deal($1, 'negotiating') r`, [deal.id]));

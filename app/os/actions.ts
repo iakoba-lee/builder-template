@@ -58,6 +58,12 @@ function parseFields(formData: FormData, defs: FieldDef[]) {
       case "url":
         values[def.key] = raw ? normalizeUrl(raw) : null;
         break;
+      case "multiselect":
+        values[def.key] = formData
+          .getAll(def.key)
+          .map((v) => String(v))
+          .filter(Boolean);
+        break;
       case "platforms":
         values[def.key] = raw
           .split(",")
@@ -131,7 +137,7 @@ export async function createDeal(formData: FormData) {
       direction: direction || null,
       channel: str(formData, "channel") || null,
       gmail_thread_url: normalizeUrl(str(formData, "gmail_thread_url")) || null,
-      deliverable_requested: str(formData, "deliverable_requested") || null,
+      deliverable_requested: formData.getAll("deliverable_requested").map(String).filter(Boolean),
     })
     .select("id")
     .single();

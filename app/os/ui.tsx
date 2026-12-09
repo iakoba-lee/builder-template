@@ -1,4 +1,4 @@
-import type { CheckDef, FieldDef } from "@/lib/agency-os/stages";
+import { deliverableRequestLabel, type CheckDef, type FieldDef } from "@/lib/agency-os/stages";
 import { toggleCheck } from "./actions";
 
 export type Member = { id: string; display_name: string; role: string };
@@ -60,6 +60,17 @@ export function FieldInput({
         <input type="checkbox" name={def.key} defaultChecked={value === true} className="h-4 w-4" />
         {def.label}
       </label>
+    );
+  }
+
+  if (def.type === "multiselect") {
+    return (
+      <MultiSelect
+        name={def.key}
+        label={def.label}
+        options={def.options ?? []}
+        selected={Array.isArray(value) ? (value as string[]) : []}
+      />
     );
   }
 
@@ -135,6 +146,57 @@ export function FieldInput({
         </span>
       ) : null}
     </label>
+  );
+}
+
+// A dropdown of checkboxes. Plain HTML (<details>), so it works without
+// client JavaScript; each ticked box submits one value under the same name.
+export function MultiSelect({
+  name,
+  label,
+  options,
+  selected,
+}: {
+  name: string;
+  label: string;
+  options: { value: string; label: string }[];
+  selected: string[];
+}) {
+  const summary =
+    selected.length === 0
+      ? "Choose…"
+      : selected.map(deliverableRequestLabel).join(", ");
+  return (
+    <div className={labelClass}>
+      {label}
+      <details className="group relative mt-1">
+        <summary
+          className={`${inputClass} mt-0 flex cursor-pointer list-none items-center justify-between gap-2`}
+        >
+          <span className={`truncate ${selected.length === 0 ? "text-neutral-400" : ""}`}>{summary}</span>
+          <span className="text-neutral-400 group-open:rotate-180" aria-hidden>
+            ▾
+          </span>
+        </summary>
+        <div className="absolute z-10 mt-1 w-full rounded-md border border-black/10 bg-white p-2 shadow-lg">
+          {options.map((o) => (
+            <label
+              key={o.value}
+              className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm normal-case tracking-normal text-neutral-800 hover:bg-neutral-50"
+            >
+              <input
+                type="checkbox"
+                name={name}
+                value={o.value}
+                defaultChecked={selected.includes(o.value)}
+                className="h-4 w-4"
+              />
+              {o.label}
+            </label>
+          ))}
+        </div>
+      </details>
+    </div>
   );
 }
 

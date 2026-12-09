@@ -16,6 +16,7 @@ export type FieldType =
   | "yesno"
   | "select"
   | "member"
+  | "multiselect"
   | "platforms";
 
 export type FieldDef = {
@@ -61,6 +62,26 @@ export const LOST_REASONS = [
   { value: "creator_declined", label: "Creator declined" },
   { value: "other", label: "Other" },
 ];
+
+// What the brand asked for (deals.deliverable_requested, a list of these keys).
+export const DELIVERABLE_REQUEST_OPTIONS = [
+  { value: "cross_posted_short", label: "Cross-posted short-form video" },
+  { value: "long_form", label: "Long-form video" },
+  { value: "midroll", label: "Midroll video" },
+  { value: "short_instagram", label: "Short-form video: Instagram" },
+  { value: "short_tiktok", label: "Short-form video: TikTok" },
+  { value: "short_youtube", label: "Short-form video: YouTube Shorts" },
+  { value: "short_facebook", label: "Short-form video: Facebook" },
+  { value: "usage_rights", label: "Usage rights" },
+  { value: "ad_code_7", label: "Ad code: 7 days" },
+  { value: "ad_code_30", label: "Ad code: 30 days" },
+  { value: "ad_code_60", label: "Ad code: 60 days" },
+  { value: "ad_code_365", label: "Ad code: 365 days" },
+];
+
+export function deliverableRequestLabel(value: string): string {
+  return DELIVERABLE_REQUEST_OPTIONS.find((o) => o.value === value)?.label ?? value;
+}
 
 export const DELIVERABLE_TYPES = [
   { value: "long_form", label: "Long form" },
@@ -111,7 +132,12 @@ export const DEAL_STAGES: StageDef[] = [
       { key: "contact_email", label: "Contact email", type: "text" },
       { key: "channel", label: "Channel", type: "text", hint: "Email, IG DM, Upfluence…" },
       { key: "gmail_thread_url", label: "Gmail thread link", type: "url" },
-      { key: "deliverable_requested", label: "Deliverable requested", type: "text" },
+      {
+        key: "deliverable_requested",
+        label: "Deliverable requested",
+        type: "multiselect",
+        options: DELIVERABLE_REQUEST_OPTIONS,
+      },
     ],
     checks: [
       { key: "first_reply_sent", label: "First reply sent" },

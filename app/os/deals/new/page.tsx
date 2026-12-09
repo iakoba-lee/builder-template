@@ -1,6 +1,7 @@
 import { requireTeamMember } from "@/lib/data";
 import { createDeal } from "../../actions";
-import { buttonClass, inputClass, labelClass } from "../../ui";
+import { DELIVERABLE_REQUEST_OPTIONS } from "@/lib/agency-os/stages";
+import { MultiSelect, buttonClass, inputClass, labelClass } from "../../ui";
 
 export default async function NewDealPage({
   searchParams,
@@ -76,10 +77,14 @@ export default async function NewDealPage({
           Gmail thread link
           <input name="gmail_thread_url" className={inputClass} />
         </label>
-        <label className={`${labelClass} sm:col-span-2`}>
-          Deliverable requested
-          <input name="deliverable_requested" placeholder="YouTube integration + Short" className={inputClass} />
-        </label>
+        <div className="sm:col-span-2">
+          <MultiSelect
+            name="deliverable_requested"
+            label="Deliverable requested"
+            options={DELIVERABLE_REQUEST_OPTIONS}
+            selected={[]}
+          />
+        </div>
         <div className="sm:col-span-2">
           <button type="submit" className={buttonClass}>
             Create deal
