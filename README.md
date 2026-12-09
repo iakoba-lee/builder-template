@@ -11,17 +11,26 @@ Vercel; HTTPS on the custom domain is still being verified — see `decisions/00
 
 Fill this in during Sprint 1 and keep it current. Every sprint is read against it.
 
-- **What I am building:** A multi-tenant link-in-bio admin tool the agency runs for its clients'
-  public pages — content, theme, links, and click analytics, all keyed by client.
-- **Who it is for:** The agency's brand-deal clients. Custom Adventurist first, Kimball AI next.
-  Not a consumer product — the admin users are the agency team, the public page visitors are
-  each client's audience.
+- **What I am building:** Two tools in one app, both keyed by client.
+  - **Agency OS** (from Sprint 6): the agency's internal deal tracker. It replaces Notion with one
+    record per brand deal across every client, a 19-stage board where each stage has to be
+    finished before the deal moves on, and a log of every stage move and brand revision round.
+  - **Link page** (Sprints 1–3): a multi-tenant link-in-bio admin with click analytics. It keeps
+    running as is. Later the two may merge into one product, where every new client also gets a
+    link page.
+- **Who it is for:** Agency OS is for the agency team: brand manager, partnerships coordinator,
+  editing manager, editors and posting assistant. Later creators will see their own deals. The
+  link page is for the agency's clients and their audiences. Current clients are Custom
+  Adventurist, Ben Kimball AI, Kimball AI, Rye-Tech and Client M.
+- **Changed in Sprint 6:** the focus moved from the client-facing link page to internal deal
+  operations, after lost deals cost the agency about $3,000–5,000 (see
+  `sprints/sprint-6-plan.md`).
 - **My role:** Solo builder, and co-owner of the agency itself with one business partner —
   Jacob runs day-to-day ops, hiring, and delivery; the partner owns brand, story, marketing,
   sales, and content.
-- **My user:** The agency's clients. This product serves them; it is not part of Custom
-  Adventurist's own brand, Kimball AI's own brand, or the partner's personal brand — keep those
-  three distinct even as the tooling serves all of them.
+- **My user:** For Agency OS, the agency team, who use it every day to move deals. For the link
+  page, the agency's clients. Neither tool belongs to any one client's brand or to the partner's
+  personal brand. Keep each client separate even though the tooling serves all of them.
 
 If your situation changes, revise this and note what changed. That is normal; a silent
 mismatch between this file and your work is not.

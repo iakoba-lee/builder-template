@@ -7,8 +7,12 @@ act like a colleague who already knows what you are working on and why.
 
 ## What I am building
 
-- **What it is:** A multi-tenant link-in-bio ("Linktree replacement") admin tool with click
-  analytics, built as the agency's own product for managing its influencer clients' pages.
+- **What it is:** Two tools in one Next.js app, both multi-tenant by client. **Agency OS**
+  (Sprint 6 on) is the internal deal tracker that replaces Notion: deals on a 19-stage board,
+  where each stage's definition of done must be met before a deal can move, plus a log of every
+  stage move and brand revision round. The **link page** (Sprints 1–3) is a link-in-bio admin
+  with click analytics. It must keep working as is. A later merge may give every new client a
+  link page automatically.
 - **Who it is for:** Clients of the brand management agency Jacob co-owns — first Custom
   Adventurist, then Kimball AI, then future clients as the agency signs them.
 - **My role:** Solo builder. Jacob co-owns the agency with one business partner; Jacob runs
@@ -20,12 +24,15 @@ act like a colleague who already knows what you are working on and why.
 
 ## Current state
 
-- **This sprint's goal:** Discovery, not a build. Complete 5–10 interviews (creators seeking
-  sponsorships, the agency's current clients, and any brands) and write a synthesis of the pains
-  creators experience, the solutions they have tried, and the language they use. See
-  `sprints/sprint-2-plan.md`. Build ideas deferred from this sprint are in `BACKLOG.md`.
-- **Last sprint:** Sprint 1 shipped the multi-tenant link page for Custom Adventurist — see
-  `sprints/sprint-1-review.md`.
+- **This sprint's goal:** Sprint 6 (numbering skips 4–5). Build the Agency OS core and import
+  every client's deals, so the team runs deals there instead of Notion. The top priority is
+  importing every deal. See `sprints/sprint-6-plan.md`. Scope is core only: Mercury, Gmail,
+  Calendar, Drive, Slack, the API and MCP, and Google sign-in wait for Sprint 7. Stage rules
+  come from the stage definitions doc (19 stages, each with its definition of done), not the
+  9-stage model in the Agency OS draft. Both source docs are in `builder-resources/` and stay
+  out of git because they contain real names.
+- **Last sprint:** Sprint 3 picked a primary discovery bet (`discovery/problem-bet.md`) and
+  paused link-page building as a product focus — see `sprints/sprint-3-review.md`.
 - **Live at:** Deployed to Vercel (`agency-x-zeta.vercel.app`) and on `customadventurist.com`
   over valid HTTPS (confirmed in the Sprint 1 review).
 - **Biggest open risk:** The first client, Custom Adventurist, is the partner's own influencer

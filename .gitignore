@@ -22,3 +22,7 @@ npm-debug.log*
 
 # Supabase CLI
 supabase/.temp/
+
+# Source docs with real team names (see AGENTS.md: never commit real names)
+builder-resources/Agency OS*.md
+builder-resources/Deal Pipeline Stage Definitions.md
