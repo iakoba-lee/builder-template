@@ -15,6 +15,15 @@ async function stampExpiredLinks(
     .lte("expires_at", now);
 }
 
+export type TeamMember = {
+  id: string | null;
+  role: string;
+  display_name: string;
+  isAdmin: boolean;
+};
+
+// Link-page admin pages and actions: only the admin allowlist. Team members
+// who aren't admins are sent to Agency OS instead of being signed out.
 export async function requireUser() {
   const supabase = await createClient();
   const {
@@ -25,10 +34,46 @@ export async function requireUser() {
   }
   const { data: isAdmin } = await supabase.rpc("is_admin_email");
   if (!isAdmin) {
+    const { data: isTeam } = await supabase.rpc("is_team_member");
+    if (isTeam) {
+      redirect("/admin/deals");
+    }
     await supabase.auth.signOut();
     redirect("/admin/login?error=not-authorized");
   }
   return { supabase, user };
+}
+
+// Agency OS pages and actions: anyone on the team (spec 003). What each
+// person can see is enforced by row-level security, not here.
+export async function requireTeamMember() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    redirect("/admin/login");
+  }
+  const [{ data: isTeam }, { data: isAdmin }, { data: row }] = await Promise.all([
+    supabase.rpc("is_team_member"),
+    supabase.rpc("is_agency_admin"),
+    supabase
+      .from("team_members")
+      .select("id, role, display_name")
+      .eq("email", (user.email ?? "").toLowerCase())
+      .maybeSingle(),
+  ]);
+  if (!isTeam) {
+    await supabase.auth.signOut();
+    redirect("/admin/login?error=not-authorized");
+  }
+  const member: TeamMember = {
+    id: row?.id ?? null,
+    role: row?.role ?? "admin",
+    display_name: row?.display_name ?? user.email ?? "",
+    isAdmin: Boolean(isAdmin),
+  };
+  return { supabase, user, member };
 }
 
 export async function getPrimaryClient(supabase: Awaited<

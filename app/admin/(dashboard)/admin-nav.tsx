@@ -7,22 +7,30 @@ import { signOut } from "../sign-out";
 type NavItem = {
   href: string;
   label: string;
-  icon: "page" | "analytics" | "account";
+  icon: "page" | "analytics" | "account" | "deals" | "plus";
 };
 
 type NavSection = {
   label?: string;
+  adminOnly?: boolean;
   items: NavItem[];
 };
 
 const sections: NavSection[] = [
   {
-    label: "Create",
-    items: [{ href: "/admin", label: "My Page", icon: "page" }],
+    label: "Deals",
+    items: [
+      { href: "/admin/deals", label: "Board", icon: "deals" },
+      { href: "/admin/deals/new", label: "New deal", icon: "plus" },
+    ],
   },
   {
-    label: "Monitor",
-    items: [{ href: "/admin/analytics", label: "Analytics", icon: "analytics" }],
+    label: "Link page",
+    adminOnly: true,
+    items: [
+      { href: "/admin", label: "My Page", icon: "page" },
+      { href: "/admin/analytics", label: "Analytics", icon: "analytics" },
+    ],
   },
   {
     label: "Workspace",
@@ -34,10 +42,12 @@ export function AdminNav({
   slug,
   clientName,
   avatarUrl,
+  isAdmin,
 }: {
   slug: string;
   clientName: string;
   avatarUrl: string | null;
+  isAdmin: boolean;
 }) {
   const pathname = usePathname();
   const initial = (clientName.trim().charAt(0) || slug.charAt(0) || "A").toUpperCase();
@@ -50,12 +60,16 @@ export function AdminNav({
           <p className="truncate text-sm font-semibold text-neutral-900">
             {clientName || slug}
           </p>
-          <p className="truncate text-xs text-neutral-500">/{slug}</p>
+          <p className="truncate text-xs text-neutral-500">
+            {slug ? `/${slug}` : "Agency OS"}
+          </p>
         </div>
       </div>
 
       <nav className="mt-7 flex flex-col gap-5 text-sm">
-        {sections.map((section) => (
+        {sections
+          .filter((section) => isAdmin || !section.adminOnly)
+          .map((section) => (
           <div key={section.label ?? "main"} className="flex flex-col gap-1">
             {section.label ? (
               <p className="px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-neutral-400">
@@ -64,8 +78,11 @@ export function AdminNav({
             ) : null}
             {section.items.map((item) => {
               const active =
-                item.href === "/admin"
-                  ? pathname === "/admin"
+                item.href === "/admin" || item.href === "/admin/deals"
+                  ? pathname === item.href ||
+                    (item.href === "/admin/deals" &&
+                      pathname.startsWith("/admin/deals/") &&
+                      pathname !== "/admin/deals/new")
                   : pathname.startsWith(item.href);
               return (
                 <Link
@@ -127,7 +144,7 @@ function ClientAvatar({
 function NavIcon({
   name,
 }: {
-  name: "page" | "analytics" | "account" | "logout";
+  name: "page" | "analytics" | "account" | "deals" | "plus" | "logout";
 }) {
   const common = {
     width: 16,
@@ -176,6 +193,20 @@ function NavIcon({
             strokeWidth="1.4"
             strokeLinecap="round"
           />
+        </svg>
+      );
+    case "deals":
+      return (
+        <svg {...common}>
+          <rect x="2" y="3" width="3.2" height="10" rx="0.8" stroke="currentColor" strokeWidth="1.4" />
+          <rect x="6.4" y="3" width="3.2" height="7" rx="0.8" stroke="currentColor" strokeWidth="1.4" />
+          <rect x="10.8" y="3" width="3.2" height="4.5" rx="0.8" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+      );
+    case "plus":
+      return (
+        <svg {...common}>
+          <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       );
     case "logout":
