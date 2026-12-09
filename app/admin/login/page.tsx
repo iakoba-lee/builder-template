@@ -9,16 +9,24 @@ type Status = "idle" | "working" | "sent" | "error";
 // Auth stays on the agency host (decisions/002-domain-routing.md). Client
 // custom domains are public pages only, so a magic-link request from one
 // must not use that origin as the callback.
-function authCallbackUrl() {
+function authCallbackUrl(next: string) {
   const { origin, hostname } = window.location;
+  const query = next === "/admin" ? "" : `?next=${encodeURIComponent(next)}`;
   if (
     hostname === "localhost" ||
     hostname === "127.0.0.1" ||
     hostname.endsWith(".vercel.app")
   ) {
-    return `${origin}/admin/auth/callback`;
+    return `${origin}/admin/auth/callback${query}`;
   }
-  return "https://agency-x-zeta.vercel.app/admin/auth/callback";
+  return `https://agency-x-zeta.vercel.app/admin/auth/callback${query}`;
+}
+
+// Where to land after signing in: Agency OS when the person came from it,
+// otherwise the link-page admin. Only these two, so the parameter can't be
+// used to redirect anywhere else.
+function safeNext(raw: string | null): string {
+  return raw === "/os" || raw?.startsWith("/os/") ? raw : "/admin";
 }
 
 export default function LoginPage() {
@@ -34,6 +42,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const next = safeNext(searchParams.get("next"));
   const notAuthorized = searchParams.get("error") === "not-authorized";
   const [status, setStatus] = useState<Status>(
     notAuthorized ? "error" : "idle",
@@ -46,10 +55,10 @@ function LoginForm() {
     const supabase = createClient();
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) {
-        window.location.replace("/admin");
+        window.location.replace(next);
       }
     });
-  }, []);
+  }, [next]);
 
   async function handlePasswordLogin(event: FormEvent) {
     event.preventDefault();
@@ -72,7 +81,7 @@ function LoginForm() {
     }
     // refresh() first so the push re-fetches server components with the new auth cookie
     router.refresh();
-    router.push("/admin");
+    router.push(next);
   }
 
   async function handleMagicLink() {
@@ -82,7 +91,7 @@ function LoginForm() {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: authCallbackUrl(),
+        emailRedirectTo: authCallbackUrl(next),
       },
     });
     if (error) {
@@ -115,7 +124,9 @@ function LoginForm() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-xl font-semibold">Agency admin login</h1>
+      <h1 className="text-xl font-semibold">
+        {next.startsWith("/os") ? "Agency OS login" : "Agency admin login"}
+      </h1>
       <form onSubmit={handlePasswordLogin} className="flex flex-col gap-3">
         <input
           type="email"

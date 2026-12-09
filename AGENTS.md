@@ -117,3 +117,7 @@ about this repo. A rule is worth writing only if it would change what a future s
    via the helpers in `lib/link-schedule.ts`), never UTC or server-local time — Vercel runs in
    UTC, so every evening after 5–6 PM in Utah the dashboard rolled over to "tomorrow" and showed 0
    clicks for today.
+6. [UX] Never put Agency OS (the deal tracker) inside the client link-page admin or under a client's
+   brand. It lives at `/os` with its own layout, and it opens only on `agency-x-zeta.vercel.app`
+   (plus localhost). `proxy.ts` returns 404 for `/os` on every other host. Jacob rejected Deals
+   showing up in the Custom Adventurist admin and asked that the agency address be the only way in.

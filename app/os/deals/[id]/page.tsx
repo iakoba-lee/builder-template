@@ -28,7 +28,7 @@ import {
   updateDeliverable,
   updateRound,
   upsertPost,
-} from "../actions";
+} from "../../actions";
 import {
   CheckToggle,
   FieldInput,
@@ -41,7 +41,7 @@ import {
   money,
   quietButtonClass,
   type Member,
-} from "../ui";
+} from "../../ui";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -146,7 +146,7 @@ export default async function DealPage({
 
   return (
     <main className="max-w-5xl px-8 py-8">
-      <Link href="/admin/deals" className="text-sm text-neutral-500 hover:text-neutral-800">
+      <Link href="/os" className="text-sm text-neutral-500 hover:text-neutral-800">
         ← Board
       </Link>
 

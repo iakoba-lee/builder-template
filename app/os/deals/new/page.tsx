@@ -1,6 +1,6 @@
 import { requireTeamMember } from "@/lib/data";
-import { createDeal } from "../actions";
-import { buttonClass, inputClass, labelClass } from "../ui";
+import { createDeal } from "../../actions";
+import { buttonClass, inputClass, labelClass } from "../../ui";
 
 export default async function NewDealPage({
   searchParams,

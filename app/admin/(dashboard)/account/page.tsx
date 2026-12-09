@@ -1,9 +1,9 @@
-import { getPrimaryClient, requireTeamMember } from "@/lib/data";
+import { getPrimaryClient, requireUser } from "@/lib/data";
 import { PasswordForm } from "../password-form";
 
 export default async function AccountPage() {
-  const { user, supabase, member } = await requireTeamMember();
-  const loaded = member.isAdmin ? await getPrimaryClient(supabase) : null;
+  const { user, supabase } = await requireUser();
+  const loaded = await getPrimaryClient(supabase);
 
   return (
     <main className="px-8 py-8">
@@ -19,7 +19,6 @@ export default async function AccountPage() {
           />
         </label>
       </section>
-      {member.isAdmin ? (
       <section className="mt-6 rounded-xl bg-white p-6 shadow-sm">
         <h2 className="text-2xl font-semibold">Pages</h2>
         {loaded ? (
@@ -36,7 +35,6 @@ export default async function AccountPage() {
           <p className="mt-3 text-sm text-neutral-500">No pages yet.</p>
         )}
       </section>
-      ) : null}
       <section className="mt-6 rounded-xl bg-white p-6 shadow-sm">
         <PasswordForm />
       </section>

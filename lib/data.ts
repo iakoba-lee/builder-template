@@ -36,7 +36,7 @@ export async function requireUser() {
   if (!isAdmin) {
     const { data: isTeam } = await supabase.rpc("is_team_member");
     if (isTeam) {
-      redirect("/admin/deals");
+      redirect("/os");
     }
     await supabase.auth.signOut();
     redirect("/admin/login?error=not-authorized");
@@ -44,15 +44,15 @@ export async function requireUser() {
   return { supabase, user };
 }
 
-// Agency OS pages and actions: anyone on the team (spec 003). What each
-// person can see is enforced by row-level security, not here.
+// Agency OS pages and actions (/os): anyone on the team (spec 003). What
+// each person can see is enforced by row-level security, not here.
 export async function requireTeamMember() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    redirect("/admin/login");
+    redirect("/admin/login?next=/os");
   }
   const [{ data: isTeam }, { data: isAdmin }, { data: row }] = await Promise.all([
     supabase.rpc("is_team_member"),
@@ -65,7 +65,7 @@ export async function requireTeamMember() {
   ]);
   if (!isTeam) {
     await supabase.auth.signOut();
-    redirect("/admin/login?error=not-authorized");
+    redirect("/admin/login?error=not-authorized&next=/os");
   }
   const member: TeamMember = {
     id: row?.id ?? null,

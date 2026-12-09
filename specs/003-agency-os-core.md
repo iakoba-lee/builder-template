@@ -23,26 +23,29 @@ role names instead.
 
 ## What we're building
 
-Agency OS core is a set of new admin routes in this app. Team members sign in with the existing
-admin login.
+Agency OS core lives at `/os` in this app, with its own layout and no client branding. It opens
+only on `agency-x-zeta.vercel.app` (and localhost for development); `proxy.ts` returns 404 for
+`/os` on client custom domains and preview URLs (AGENTS.md Learned Rule 6). Team members sign in
+on the shared login page, which sends them back to `/os`. The client link-page admin at `/admin`
+stays admin-only and shows nothing about deals.
 
-1. **Deals board** (`/admin/deals`). Columns follow the 19 stages, grouped by phase. It covers
+1. **Deals board** (`/os`). Columns follow the 19 stages, grouped by phase. It covers
    one client or all clients, and can be filtered by client, stage, owner, brand,
    inbound/outbound and due date. Pipeline and payment columns show deal cards. Production and
    review columns show one card per deliverable. Each card shows the brand, client, owner, due date and badges:
    overdue, needs info, follow up, billable revision. There is no drag-and-drop: you move a deal
    from its page, where the gate can show what's missing.
-2. **Deal page** (`/admin/deals/[id]`). Tabs:
+2. **Deal page** (`/os/deals/[id]`). Tabs:
    - **Details**: all fields for the deal and its deliverables
    - **Move**: the allowed next stages. Each one lists its definition of done, and anything
      missing is shown inline.
    - **Revisions**: each brand round with its checklist
    - **Money**: invoice and payments
    - **History**: every stage move and field change.
-3. **My Day** (`/admin/my-day`). Open deals the signed-in person owns, grouped into Overdue,
+3. **My Day** (`/os/my-day`). Open deals the signed-in person owns, grouped into Overdue,
    Today, This week and Later, plus "Waiting on creator / editor" for deals owned by people who
    don't sign in yet (see *Who signs in*). Admins can switch to anyone's view.
-4. **Client deal settings** (`/admin/clients/[id]/deals`, admin only). Script owner, review
+4. **Client deal settings** (`/os/clients/[id]`, admin only). Script owner, review
    owner, included revision rounds, extra revision fee and default commission rates.
 5. **Iron Rod import.** A script run locally that loads every Notion deal, has a dry-run mode
    and can be re-run safely (see *Import*). It is the top priority in the sprint plan.

@@ -22,9 +22,9 @@ function str(formData: FormData, key: string): string {
 
 function back(dealId: string, params: Record<string, string> = {}, hash = ""): never {
   const qs = new URLSearchParams(params).toString();
-  revalidatePath(`/admin/deals/${dealId}`);
-  revalidatePath("/admin/deals");
-  redirect(`/admin/deals/${dealId}${qs ? `?${qs}` : ""}${hash ? `#${hash}` : ""}`);
+  revalidatePath(`/os/deals/${dealId}`);
+  revalidatePath("/os");
+  redirect(`/os/deals/${dealId}${qs ? `?${qs}` : ""}${hash ? `#${hash}` : ""}`);
 }
 
 function fail(dealId: string, message: string, hash = ""): never {
@@ -95,7 +95,7 @@ export async function createDeal(formData: FormData) {
   const title = str(formData, "title");
   const brandName = str(formData, "brand_name");
   if (!clientId || !title) {
-    redirect("/admin/deals/new?error=Client and title are required.");
+    redirect("/os/deals/new?error=Client and title are required.");
   }
 
   const brandOrgId = brandName ? await findOrCreateOrganization(supabase, brandName) : null;
@@ -111,7 +111,7 @@ export async function createDeal(formData: FormData) {
       })
       .select("id")
       .single();
-    if (error) redirect(`/admin/deals/new?error=${encodeURIComponent(error.message)}`);
+    if (error) redirect(`/os/deals/new?error=${encodeURIComponent(error.message)}`);
     contactId = data.id;
   }
 
@@ -135,10 +135,10 @@ export async function createDeal(formData: FormData) {
     })
     .select("id")
     .single();
-  if (error) redirect(`/admin/deals/new?error=${encodeURIComponent(error.message)}`);
+  if (error) redirect(`/os/deals/new?error=${encodeURIComponent(error.message)}`);
 
-  revalidatePath("/admin/deals");
-  redirect(`/admin/deals/${deal.id}`);
+  revalidatePath("/os");
+  redirect(`/os/deals/${deal.id}`);
 }
 
 export async function updateDeal(formData: FormData) {

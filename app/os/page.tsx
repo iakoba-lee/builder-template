@@ -99,7 +99,7 @@ export default async function DealsBoard({
     if (c) qs.set("client", c);
     if (m) qs.set("mine", m);
     const s = qs.toString();
-    return `/admin/deals${s ? `?${s}` : ""}`;
+    return `/os${s ? `?${s}` : ""}`;
   };
 
   return (
@@ -115,7 +115,7 @@ export default async function DealsBoard({
           </p>
         </div>
         <Link
-          href="/admin/deals/new"
+          href="/os/deals/new"
           className="rounded-lg bg-[#2f6bff] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2457d6]"
         >
           New deal
@@ -163,7 +163,7 @@ export default async function DealsBoard({
                 {cards.map((card) => (
                   <Link
                     key={card.key}
-                    href={`/admin/deals/${card.dealId}`}
+                    href={`/os/deals/${card.dealId}`}
                     className={`block rounded-lg bg-white p-3 shadow-sm hover:ring-2 hover:ring-[#2f6bff]/40 ${card.overdue ? "border-l-4 border-red-500" : ""}`}
                   >
                     <p className="text-sm font-medium text-neutral-900">{card.title}</p>
