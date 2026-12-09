@@ -21,7 +21,7 @@ Fill this in during Sprint 1 and keep it current. Every sprint is read against i
 - **Who it is for:** Agency OS is for the agency team: brand manager, partnerships coordinator,
   editing manager, editors and posting assistant. Later creators will see their own deals. The
   link page is for the agency's clients and their audiences. Current clients are Custom
-  Adventurist, Ben Kimball AI, Kimball AI, Rye-Tech and Client M.
+  Adventurist, Ben Kimball AI, Kimball AI, Rye-Tech, e5c4pe tech and Client M.
 - **Changed in Sprint 6:** the focus moved from the client-facing link page to internal deal
   operations, after lost deals cost the agency about $3,000–5,000 (see
   `sprints/sprint-6-plan.md`).

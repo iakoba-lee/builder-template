@@ -1,6 +1,6 @@
 # Spec 003: Agency OS core — deal tracker with gated stages
 
-**Status:** Draft
+**Status:** Building
 **Date:** 2026-12-09
 
 ## Problem
@@ -88,7 +88,7 @@ edited.
   rounds. Fields that are usually shared across a bundle can be copied from another deliverable
   in one click. Those are the script and the footage link.
 - **The included revision rounds apply per deliverable.** A deal with "2 included rounds" gives
-  each video 2 rounds. *Assumption: correct it if contracts count rounds across the whole deal.*
+  each video 2 rounds. (Confirmed 2026-12-09.)
 
 ## Rules every stage follows
 
@@ -135,8 +135,8 @@ when.
 | 18 | Lost | Whoever moves it | Reason chosen (brand went silent, rate too low, not a fit, brand cancelled, creator declined, other) plus a note. | None (closed) |
 | 19 | Archive | Platform | Not a real move. Deals paid more than 30 days ago are hidden from the active board and become read-only. Lost deals older than 30 days are hidden the same way. | — |
 
-**The due-date defaults and the "post deadline − 7/10 days" suggestions are guesses.** Correct
-them before building (see Open questions).
+The due-date defaults and the "post deadline − 7/10 days" suggestions were approved on
+2026-12-09. Change them in this table if they turn out wrong in use.
 
 ### Allowed moves
 
@@ -159,10 +159,10 @@ the history row is tagged `override`. Overrides are for fixing mistakes, not for
 
 - Rounds belong to a deliverable. Moving it 11 → 12 or 11 → 13 creates a `revision_rounds` row.
   The round number is that deliverable's previous highest + 1. The row also stores the type
-  (re-film + edit, or edit only), `requested_on` (auto) and the brand's notes as checklist
+  (re-film + edit, or edit only), `requested_at` (auto) and the brand's notes as checklist
   items.
-- 12 → 13 stamps `refilm_done_on`. 13 → 11 stamps `sent_back_on`. The next move out of 11 stamps
-  `brand_replied_on` on the open round.
+- 12 → 13 stamps `refilm_done_at`. 13 → 11 stamps `sent_back_at`. The next move out of 11 stamps
+  `brand_replied_at` on the open round.
 - When the round number passes the deal's included rounds, the round is marked **billable**. The
   deliverable, and its deal, show a "Billable revision" badge until an extra-revision invoice is
   recorded on the deal.
@@ -184,7 +184,7 @@ Every deal table carries `client_id`. Tables are created in new migrations start
 | `deals` | client_id, title, brand_org_id, agency_org_id, contact_id, direction, channel, gmail_thread_url, deliverable_requested, stage (1–4, in_production, 16–18), owner_member_id, next_due_on, terms (value, rate, length, usage rights, post deadline, payment terms, revision limit, extra fee), commission %, commission source (organic or agency-sourced), commission attribution (a team member or "agency"), gate fields for stages 1–4 and 16–17, lost reason and note, payout_pending, external_ref (Notion page id), import_source | `stage` can only change through `move_deal` |
 | `deliverables` | deal_id, client_id, type (long form, midroll, short, IG story, TikTok, other), stage (5–15), owner_member_id, next_due_on, editor_member_id, gate fields for stages 5–15 (script, film dates, footage, draft, QC checks, approval email, post date, final file, caption, title), required_platforms, external_ref | A bundle is one deal with several deliverables, each moving on its own. `stage` can only change through `move_deliverable` |
 | `deliverable_posts` | deliverable_id, client_id, platform, live_url, ad_code, ad_code_expires_on, posted_on | One row per platform |
-| `revision_rounds` | deliverable_id, deal_id, client_id, round_number, type, requested_on, refilm_done_on, sent_back_on, brand_replied_on, billable | Its own rows, never overwritten |
+| `revision_rounds` | deliverable_id, deal_id, client_id, round_number, type, requested_at, new_footage_url, refilm_done_at, revised_draft_url, review_checked_at/by, sent_back_at, brand_replied_at, billable | Its own rows, never overwritten. Dates are stamped by moves and can't be typed in. |
 | `revision_items` | round_id, client_id, text, addressed, addressed_by, addressed_at | The brand's notes as a checklist |
 | `stage_history` | deal_id, deliverable_id (null for deal moves), client_id, from_stage, to_stage, moved_by, source (user, override, import, system), note, moved_at | Append-only: updates and deletes are blocked |
 | `invoices` | deal_id, client_id, number, url, amount, issued_on, due_on, provider (Mercury, PayPal, QuickBooks, other), kind (deal or extra_revision) | Status is worked out: unpaid, partial, paid, overdue |
@@ -280,8 +280,8 @@ arrives.
 
 Import comes first, because importing every deal is the top priority in the plan.
 
-1. Migration: tables, RLS, `move_deal()`, the change trigger, and `link_page_enabled`. Seed the
-   five clients and their settings. Team members are seeded by hand.
+1. Migration: tables, RLS, `move_deal()` and `move_deliverable()`, the change trigger, and `link_page_enabled`. Seed the
+   six clients and their settings. Team members are seeded by hand.
 2. Import script with a dry-run, run against the real export. Settle the mapping and commit the
    import to the database.
 3. Deals board with filters, and the deal page's Details and History tabs.
@@ -310,7 +310,7 @@ Import comes first, because importing every deal is the top priority in the plan
 
 From `sprints/sprint-6-plan.md`:
 
-- [ ] All deals for all clients (Custom Adventurist, Ben Kimball AI, Kimball AI, Rye-Tech,
+- [ ] All deals for all clients (Custom Adventurist, Ben Kimball AI, Kimball AI, Rye-Tech, e5c4pe tech
       Client M) are imported, re-runnable by Notion page id, with the dry-run report fully
       resolved.
 - [ ] Every stage move is logged with who made it and when. Each deal shows every brand revision
@@ -331,21 +331,15 @@ From `sprints/sprint-6-plan.md`:
 
 Answer these before the migration is written.
 
-Answered on 2026-12-09:
+All answered on 2026-12-09:
 - Stages are tracked on each deliverable (see *Deal and deliverable stages*).
 - Any team member assigned to a client can move its deals and deliverables.
 - The team signs in with email and password (decision 007).
-
-Still open:
-
-1. **Revision limit per deliverable or per deal?** The spec assumes per deliverable.
-2. **Due-date defaults** in the stages table, and the film-date suggestion (post deadline − 7
-   days). Are these right?
-3. **Dependencies.**
-   - `csv-parse`, as a dev dependency for the import. Notion exports have quoted fields that
-     span several lines, which a hand-written parser gets wrong.
-   - shadcn/ui. Recommended: skip it this sprint and keep plain Tailwind like the rest of the
-     admin.
-4. **e5c4pe tech.** It's in the Dec 7 draft but not your client list. Should it be a client?
-5. **Commission.** Each deal picks organic or agency-sourced, and that sets the default %, which
-   can be changed per deal. Is that right?
+- Included revision rounds apply per video (deliverable).
+- The due-date defaults and the film-date suggestion in the stages table are approved as
+  written.
+- Dependencies: `csv-parse` is added as a dev dependency for the import. shadcn/ui is skipped,
+  and the admin stays plain Tailwind.
+- e5c4pe tech is a client, the sixth.
+- Commission: each deal picks organic (20%) or agency-sourced (30%) as its default. The % can be
+  changed per deal.

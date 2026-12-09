@@ -26,3 +26,6 @@ supabase/.temp/
 # Source docs with real team names (see AGENTS.md: never commit real names)
 builder-resources/Agency OS*.md
 builder-resources/Deal Pipeline Stage Definitions.md
+
+# Notion export + stage mapping for the Iron Rod import (real names; spec 003 keeps it out of git)
+/import-data/
