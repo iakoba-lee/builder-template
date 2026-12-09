@@ -33,6 +33,12 @@ await db.exec(`
   create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
   grant usage on schema auth to anon, authenticated, service_role;
   grant execute on all functions in schema auth to anon, authenticated, service_role;
+  -- Stricter than vanilla Postgres: functions are not executable by everyone
+  -- unless a migration grants them. Catches a public page that would break.
+  alter default privileges revoke execute on functions from public;
+  -- ...but, like this Supabase project, grant new functions to the API roles.
+  -- 0013 must then take back what anon shouldn't have.
+  alter default privileges grant execute on functions to anon, authenticated, service_role;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean);
   create table storage.objects (id uuid default gen_random_uuid(), bucket_id text);
@@ -103,6 +109,12 @@ const publicClients = await as(null, () => q(`select slug from clients`));
 ok(publicClients.length === 1 && publicClients[0].slug === "customadventurist",
   "anon sees only clients with a link page");
 ok((await throws(() => as(null, () => q(`select * from deals`)))) !== null, "anon can't read deals");
+ok((await throws(() => as(null, () => q(`select resolve_owner(null, 'admin', null)`)))) !== null,
+  "anon can't call internal helpers");
+ok((await throws(() => as(null, () => q(`select can_access_client(null)`)))) !== null,
+  "anon can't call access helpers");
+ok((await throws(() => as("pc@x.com", () => q(`select default_deal_due('ar', null::deals)`)))) !== null,
+  "signed-in users can't call internal helpers");
 
 // --- Stage 1: New Contact -----------------------------------------------------
 console.log("\nPipeline");
@@ -335,6 +347,19 @@ ok((await one(`select stage from deliverables where id = $1`, [late.id])).stage 
 // Due-date default with no post deadline falls back to today + 3, not today.
 const due = await one(`select next_due_on - agency_today() as diff from deliverables where id = $1`, [late.id]);
 ok(due.diff === 3, "no post deadline: Scripted due in 3 days");
+
+// --- Rollback ---------------------------------------------------------------
+// The undo script must leave the public link page working.
+console.log("\nRollback");
+const before = await as(null, () => q(`select count(*)::int n from links where client_id = $1`, [ids.customadventurist]));
+await db.exec(readFileSync(join(MIG, "..", "rollbacks", "0010-0013_agency_os_down.sql"), "utf8"));
+const after = await as(null, () => q(`select count(*)::int n from links where client_id = $1`, [ids.customadventurist]));
+ok(before[0].n > 0 && after[0].n === before[0].n, "after rollback, the public page still reads its links");
+const pub = await as(null, () => q(`select slug from clients`));
+ok(pub.length === 1 && pub[0].slug === "customadventurist", "after rollback, only Custom Adventurist remains, readable by the public");
+ok((await one(`select to_regclass('public.deals') t`)).t === null, "after rollback, Agency OS tables are gone");
+const col = await one(`select count(*)::int n from information_schema.columns where table_name = 'clients' and column_name = 'link_page_enabled'`);
+ok(col.n === 0, "after rollback, clients is back to its old shape");
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

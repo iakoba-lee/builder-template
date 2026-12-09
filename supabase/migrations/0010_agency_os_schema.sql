@@ -105,6 +105,12 @@ grant execute on function current_member_id(), current_member_role(),
   is_agency_admin(), is_team_member(), can_access_client(uuid), agency_today()
   to authenticated;
 
+-- The public clients policy below calls is_team_member(), and Postgres checks
+-- execute permission before evaluating it. Without this grant, every
+-- anonymous visit to a public link page would fail. It returns false for
+-- anon, so it reveals nothing.
+grant execute on function is_team_member() to anon;
+
 -- ---------------------------------------------------------------------------
 -- Per-client deal settings
 -- ---------------------------------------------------------------------------
@@ -471,6 +477,8 @@ begin
   return new;
 end;
 $$;
+
+grant execute on function is_api_role() to authenticated;
 
 create trigger deals_touch before update on deals
   for each row execute function touch_updated_at();

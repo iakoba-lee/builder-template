@@ -696,6 +696,12 @@ revoke execute on function
   recommended_film_date(uuid)
   from public, anon;
 
+-- Called by the gate checks, which run as the signed-in user.
+grant execute on function
+  has_check(uuid, uuid, text),
+  blank(text)
+  to authenticated;
+
 grant execute on function
   move_deal(uuid, text, text, date, uuid, text, boolean),
   move_deliverable(uuid, text, text, date, uuid, text[], boolean),
