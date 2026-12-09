@@ -1,33 +1,18 @@
 import { loadClickAggregates } from "@/lib/click-counts";
 import { getPrimaryClient, requireUser } from "@/lib/data";
-import { formatAgencyDay, isLiveLink, onPageRange } from "@/lib/link-schedule";
+import {
+  agencyDay,
+  agencyDaysBetween,
+  formatAgencyDay,
+  isLiveLink,
+  onPageRange,
+  shiftAgencyDay,
+  todayAgencyDay,
+} from "@/lib/link-schedule";
 import { socialPlatformForUrl } from "@/lib/social";
 import { AnalyticsClicks, type ClicksRange } from "./analytics-clicks";
 import { AnalyticsLinks } from "./analytics-links";
 import { AnalyticsSocials } from "./analytics-socials";
-
-function startOfToday() {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return today;
-}
-
-function toDayKey(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function eachDayKeys(start: Date, end: Date): string[] {
-  const days: string[] = [];
-  const cursor = new Date(start);
-  cursor.setHours(0, 0, 0, 0);
-  const last = new Date(end);
-  last.setHours(0, 0, 0, 0);
-  while (cursor <= last) {
-    days.push(toDayKey(cursor));
-    cursor.setDate(cursor.getDate() + 1);
-  }
-  return days;
-}
 
 function seriesFromDays(
   dayKeys: string[],
@@ -64,20 +49,17 @@ export default async function AnalyticsPage() {
     );
   }
 
-  const today = startOfToday();
-  const todayStart = today.toISOString();
+  const now = new Date();
+  const todayDay = todayAgencyDay(now);
   const accent = loaded.theme?.color ?? "#2F6BFF";
 
   const clicks = await loadClickAggregates(
     supabase,
     loaded.client.id,
-    todayStart,
+    todayDay,
   );
   const countsByDay = clicks.byDay;
-  const dayKeys30: string[] = eachDayKeys(
-    new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29),
-    today,
-  );
+  const dayKeys30 = agencyDaysBetween(shiftAgencyDay(todayDay, -29), todayDay);
   let earliestDay: string | null = null;
   for (const day of countsByDay.keys()) {
     if (!earliestDay || day < earliestDay) earliestDay = day;
@@ -95,16 +77,22 @@ export default async function AnalyticsPage() {
     return seriesForDays(linkId, dayKeys30);
   }
 
-  const weekStart = new Date(today);
-  weekStart.setDate(weekStart.getDate() - 6);
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-  const allStart = earliestDay
-    ? new Date(`${earliestDay}T00:00:00`)
-    : weekStart;
+  const weekStart = shiftAgencyDay(todayDay, -6);
+  const monthStart = `${todayDay.slice(0, 8)}01`;
+  const allStart = earliestDay ?? weekStart;
 
-  const weekSeries = seriesFromDays(eachDayKeys(weekStart, today), countsByDay);
-  const monthSeries = seriesFromDays(eachDayKeys(monthStart, today), countsByDay);
-  const allSeries = seriesFromDays(eachDayKeys(allStart, today), countsByDay);
+  const weekSeries = seriesFromDays(
+    agencyDaysBetween(weekStart, todayDay),
+    countsByDay,
+  );
+  const monthSeries = seriesFromDays(
+    agencyDaysBetween(monthStart, todayDay),
+    countsByDay,
+  );
+  const allSeries = seriesFromDays(
+    agencyDaysBetween(allStart, todayDay),
+    countsByDay,
+  );
 
   const ranges: ClicksRange[] = [
     {
@@ -179,13 +167,15 @@ export default async function AnalyticsPage() {
     };
 
     if (link.placement !== "profile" && !isLiveLink(link)) {
-      const range = onPageRange(link, today);
+      const range = onPageRange(link, now);
+      const startDay = agencyDay(range.start.toISOString());
+      const endDay = agencyDay(range.end.toISOString());
       const start = formatAgencyDay(range.start.toISOString());
       const end = formatAgencyDay(range.end.toISOString());
       const span = start === end ? start : `${start} – ${end}`;
       archivedItems.push({
         ...item,
-        series: seriesForDays(link.id, eachDayKeys(range.start, range.end)),
+        series: seriesForDays(link.id, agencyDaysBetween(startDay, endDay)),
         trendSubtitle: `Clicks while it was on the page · ${span} · ${item.domain}`,
       });
       continue;

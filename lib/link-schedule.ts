@@ -75,13 +75,16 @@ export function daysLeftLabel(
   return days === 1 ? "1 day left" : `${days} days left`;
 }
 
+// Built once: analytics calls agencyDay for every click row.
+const agencyDayFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: AGENCY_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 export function agencyDay(iso: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: AGENCY_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(iso));
+  const parts = agencyDayFormat.formatToParts(new Date(iso));
   const value = (type: string) =>
     parts.find((part) => part.type === type)?.value ?? "";
   return `${value("year")}-${value("month")}-${value("day")}`;
@@ -95,6 +98,21 @@ export function formatAgencyDay(iso: string): string {
 
 export function todayAgencyDay(now = new Date()): string {
   return agencyDay(now.toISOString());
+}
+
+export function shiftAgencyDay(day: string, offset: number): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, date + offset))
+    .toISOString()
+    .slice(0, 10);
+}
+
+export function agencyDaysBetween(start: string, end: string): string[] {
+  const days: string[] = [];
+  for (let day = start; day <= end; day = shiftAgencyDay(day, 1)) {
+    days.push(day);
+  }
+  return days;
 }
 
 function endOfAgencyDay(isoDate: string): string | null {

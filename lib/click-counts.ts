@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { agencyDay } from "./link-schedule";
 
 export type ClickAggregates = {
   total: number;
@@ -18,7 +19,7 @@ const MAX_PAGES = 200;
 export async function loadClickAggregates(
   supabase: SupabaseClient,
   clientId: string,
-  todayStartIso: string,
+  todayDay: string,
 ): Promise<ClickAggregates> {
   const byDay = new Map<string, number>();
   const byLink = new Map<
@@ -45,7 +46,9 @@ export async function loadClickAggregates(
     const rows = data ?? [];
     for (const row of rows) {
       total += 1;
-      const day = row.created_at.slice(0, 10);
+      // Bucket by the agency's calendar day, not UTC, so evening clicks in
+      // Utah land on today instead of tomorrow.
+      const day = agencyDay(row.created_at);
       byDay.set(day, (byDay.get(day) ?? 0) + 1);
 
       let link = byLink.get(row.link_id);
@@ -55,7 +58,7 @@ export async function loadClickAggregates(
       }
       link.total += 1;
       link.byDay.set(day, (link.byDay.get(day) ?? 0) + 1);
-      if (row.created_at >= todayStartIso) {
+      if (day === todayDay) {
         today += 1;
         link.today += 1;
       }

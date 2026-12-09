@@ -104,3 +104,7 @@ about this repo. A rule is worth writing only if it would change what a future s
 4. [DATA] Count onboarding and working calls with clients as discovery interviews when they show
    the client's own pains, and know who is outside the agency — Kimball AI and every client signed
    since are outside clients; only Custom Adventurist and Ben Kimball AI belong to my partner.
+5. [DATA] Always bucket clicks and analytics days by the agency's calendar day (`America/Denver`,
+   via the helpers in `lib/link-schedule.ts`), never UTC or server-local time — Vercel runs in
+   UTC, so every evening after 5–6 PM in Utah the dashboard rolled over to "tomorrow" and showed 0
+   clicks for today.

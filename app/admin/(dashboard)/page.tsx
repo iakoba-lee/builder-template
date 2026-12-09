@@ -1,20 +1,14 @@
 import { loadClickAggregates } from "@/lib/click-counts";
 import { getPrimaryClient, requireUser } from "@/lib/data";
-import { isLiveLink, onPageRange } from "@/lib/link-schedule";
+import {
+  agencyDay,
+  agencyDaysBetween,
+  isLiveLink,
+  onPageRange,
+  shiftAgencyDay,
+  todayAgencyDay,
+} from "@/lib/link-schedule";
 import { PageEditor, type LinkClickStats } from "./page-editor";
-
-function eachDayKeys(start: Date, end: Date): string[] {
-  const days: string[] = [];
-  const cursor = new Date(start);
-  cursor.setHours(0, 0, 0, 0);
-  const last = new Date(end);
-  last.setHours(0, 0, 0, 0);
-  while (cursor <= last) {
-    days.push(cursor.toISOString().slice(0, 10));
-    cursor.setDate(cursor.getDate() + 1);
-  }
-  return days;
-}
 
 export default async function MyPage() {
   const { supabase } = await requireUser();
@@ -31,17 +25,13 @@ export default async function MyPage() {
     );
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayStart = today.toISOString();
-  const dayKeys = eachDayKeys(
-    new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29),
-    today,
-  );
+  const now = new Date();
+  const todayDay = todayAgencyDay(now);
+  const dayKeys = agencyDaysBetween(shiftAgencyDay(todayDay, -29), todayDay);
   const clicks = await loadClickAggregates(
     supabase,
     loaded.client.id,
-    todayStart,
+    todayDay,
   );
 
   const linkStats: Record<string, LinkClickStats> = {};
@@ -50,8 +40,13 @@ export default async function MyPage() {
     const linkTotal = linkClicks?.total ?? 0;
     const byDay = linkClicks?.byDay;
     const archived = link.placement === "page" && !isLiveLink(link);
-    const range = archived ? onPageRange(link, today) : null;
-    const keys = range ? eachDayKeys(range.start, range.end) : dayKeys;
+    const range = archived ? onPageRange(link, now) : null;
+    const keys = range
+      ? agencyDaysBetween(
+          agencyDay(range.start.toISOString()),
+          agencyDay(range.end.toISOString()),
+        )
+      : dayKeys;
     linkStats[link.id] = {
       clicks: linkTotal,
       today: linkClicks?.today ?? 0,
