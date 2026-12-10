@@ -1,0 +1,462 @@
+// Import one Notion deal board into Agency OS (spec 003, "Import").
+//
+//   node scripts/import-notion-board.mjs --board kimball_ai --file "<export>_all.csv"
+//   node scripts/import-notion-board.mjs --board kimball_ai --file "..." --commit
+//
+// Dry run by default: it reads the CSV and stage-mapping.json and writes a
+// report to import-data/reports/, and nothing to the database. --commit
+// writes the deals using the service-role key from .env.local. Re-running is
+// safe: each deal's external_ref comes from the board, the Gmail thread and
+// the card name, so a second run updates rows instead of duplicating them.
+//
+// The export and the reports contain real names and emails, so they live in
+// import-data/, which is git-ignored. Never move them into the repo.
+//
+// Supports the "Deal Tracker" boards (Kimball AI, Rye Tech, Michael Rizzo).
+// The Iron Rod has different columns and needs its own field map.
+
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parse } from "csv-parse/sync";
+import { createClient } from "@supabase/supabase-js";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const IMPORT_DIR = join(ROOT, "import-data");
+
+// --- Arguments --------------------------------------------------------------
+
+const args = process.argv.slice(2);
+const arg = (name) => {
+  const i = args.indexOf(`--${name}`);
+  return i === -1 ? null : args[i + 1];
+};
+const BOARD = arg("board");
+const FILE = arg("file");
+const COMMIT = args.includes("--commit");
+if (!BOARD || !FILE) {
+  console.error('Usage: node scripts/import-notion-board.mjs --board kimball_ai --file "<export>_all.csv" [--commit]');
+  process.exit(1);
+}
+
+const mapping = JSON.parse(readFileSync(join(IMPORT_DIR, "stage-mapping.json"), "utf8"));
+const board = mapping.boards[BOARD];
+if (!board) {
+  console.error(`No board "${BOARD}" in stage-mapping.json. Boards: ${Object.keys(mapping.boards).join(", ")}`);
+  process.exit(1);
+}
+if (BOARD === "iron_rod") {
+  console.error("The Iron Rod has its own columns; this script handles the Deal Tracker boards only.");
+  process.exit(1);
+}
+
+// stage-mapping.json uses hyphenated client keys; the database uses slugs.
+const CLIENT_SLUGS = {
+  "custom-adventurist": "customadventurist",
+  "ben-kimball-ai": "benkimballai",
+  "kimball-ai": "kimballai",
+  "rye-tech": "rye-tech",
+  "michael-rizzo": "client-m",
+  "e5c4pe-tech": "e5c4pe-tech",
+};
+const clientSlug = CLIENT_SLUGS[board.client];
+
+// --- Stage names (labels in the mapping → keys in the database) -------------
+
+const DEAL_STAGE_KEYS = {
+  "New Contact": "new_contact",
+  Negotiating: "negotiating",
+  "Deal Made": "deal_made",
+  "Awaiting Shipment": "awaiting_shipment",
+  AR: "ar",
+  Paid: "paid",
+  Lost: "lost",
+};
+const DELIVERABLE_STAGE_KEYS = {
+  Scripted: "scripted",
+  "Ready to be Filmed": "ready_to_film",
+  "Sent to Editing Team": "sent_to_editing",
+  "Editor Assigned": "editor_assigned",
+  "Draft Completed": "draft_completed",
+  "Brand Manager Review": "bm_review",
+  "Sent to Brand": "sent_to_brand",
+  "In Revision: Re-film": "revision_refilm",
+  "In Revision: Edit": "revision_edit",
+  Accepted: "accepted",
+  Posted: "posted",
+};
+const DEAL_OWNER = {
+  new_contact: "partnerships_coordinator",
+  negotiating: "partnerships_coordinator",
+  deal_made: "brand_manager",
+  awaiting_shipment: "partnerships_coordinator",
+  in_production: "brand_manager",
+  ar: "brand_manager",
+  paid: "brand_manager",
+};
+const DELIVERABLE_OWNER = {
+  scripted: "brand_manager",
+  ready_to_film: "creator",
+  sent_to_editing: "editing_manager",
+  editor_assigned: "editor",
+  draft_completed: "editing_manager",
+  bm_review: "brand_manager",
+  sent_to_brand: "brand_manager",
+  revision_refilm: "creator",
+  revision_edit: "editor",
+  accepted: "brand_manager",
+  posted: "posting_assistant",
+};
+
+// --- Value parsing ------------------------------------------------------------
+
+const MONTHS = { January: 1, February: 2, March: 3, April: 4, May: 5, June: 6, July: 7, August: 8, September: 9, October: 10, November: 11, December: 12 };
+
+// "October 22, 2026" or "October 22, 2026 3:15 PM" → "2026-10-22"
+function day(raw) {
+  const m = String(raw ?? "").trim().match(/^([A-Z][a-z]+) (\d{1,2}), (\d{4})/);
+  if (!m || !MONTHS[m[1]]) return null;
+  return `${m[3]}-${String(MONTHS[m[1]]).padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+}
+
+function amount(raw) {
+  const n = Number(String(raw ?? "").replace(/[$,\s]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function text(raw) {
+  const s = String(raw ?? "").trim();
+  return s || null;
+}
+
+function firstUrl(raw) {
+  const m = String(raw ?? "").match(/https?:\/\/[^\s)>\]"]+/);
+  return m ? m[0] : null;
+}
+
+// "Wizstar (Pablo)" → "Wizstar"; "Trae AI - $600" → "Trae AI"
+function brandFromName(name) {
+  return name
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(/\s+-\s+\$[\d,.]+.*$/, "")
+    .replace(/^[A-Z]{2,4}:\s*/, "")
+    .trim();
+}
+
+// Deliverables / Length text → deliverable_requested keys. Anything we can't
+// place is kept in notes and listed in the report for Jacob.
+function requestedKeys(deliverables, length) {
+  const t = `${deliverables ?? ""} ${length ?? ""}`.toLowerCase();
+  const keys = new Set();
+  if (/long|integration|dedicated|full video/.test(t)) keys.add("long_form");
+  if (/midroll|mid-roll/.test(t)) keys.add("midroll");
+  if (/cross/.test(t)) keys.add("cross_posted_short");
+  else if (/short|reel|tiktok/.test(t)) {
+    if (/instagram|reel|\big\b/.test(t)) keys.add("short_instagram");
+    if (/tiktok/.test(t)) keys.add("short_tiktok");
+    if (/youtube|\byt\b|shorts?/.test(t) && !/instagram|reel|tiktok/.test(t)) keys.add("short_youtube");
+  }
+  if (/usage/.test(t)) keys.add("usage_rights");
+  for (const d of [7, 30, 60, 365]) if (new RegExp(`\\b${d}[- ]?day`).test(t)) keys.add(`ad_code_${d}`);
+  return [...keys];
+}
+
+// Notion's revision notes → one checklist item per line (bullets stripped).
+function revisionItems(raw) {
+  const lines = String(raw ?? "")
+    .split(/\n+/)
+    .map((line) => line.replace(/^[-*•\d.)\s]+/, "").trim())
+    .filter(Boolean)
+    .slice(0, 25);
+  return lines.length ? lines : ["Brand's requested changes (see the notes imported from Notion)"];
+}
+
+function externalRef(row) {
+  const key = [BOARD, text(row["Gmail Thread URL"]) ?? text(row["Conversation Link"]) ?? "", text(row.Name) ?? ""].join("|");
+  return `notion:${BOARD}:${createHash("sha256").update(key).digest("hex").slice(0, 20)}`;
+}
+
+// --- Read and plan ------------------------------------------------------------
+
+const rows = parse(readFileSync(FILE, "utf8"), { columns: true, bom: true, skip_empty_lines: true, relax_column_count: true });
+for (const [from, to] of Object.entries(board.field_renames ?? {})) {
+  for (const r of rows) if (r[from] !== undefined && r[to.split(" ")[0]] === undefined) r[to.split(" ")[0]] = r[from];
+}
+
+const overridesByName = new Map(
+  (mapping.card_overrides ?? []).filter((o) => o.name).map((o) => [o.name.trim(), o]),
+);
+
+const plans = [];
+const problems = { unmappedStages: new Map(), skipped: [], duplicateRefs: [], noName: 0, unmappedDeliverables: new Map() };
+const seenRefs = new Map();
+
+for (const row of rows) {
+  const name = text(row.Name);
+  if (!name) { problems.noName++; continue; }
+  const notionStage = text(row[board.stage_property]) ?? "";
+  const override = overridesByName.get(name);
+  const rule = override ? { to: override.to } : board.stage_map[notionStage];
+  if (!rule) {
+    problems.unmappedStages.set(notionStage, (problems.unmappedStages.get(notionStage) ?? 0) + 1);
+    continue;
+  }
+
+  const target = rule.to;
+  const dealStage = DEAL_STAGE_KEYS[target] ?? "in_production";
+  const deliverableStage = DELIVERABLE_STAGE_KEYS[target] ?? null;
+
+  const ref = externalRef(row);
+  if (seenRefs.has(ref)) { problems.duplicateRefs.push({ name, other: seenRefs.get(ref) }); continue; }
+  seenRefs.set(ref, name);
+
+  const requested = requestedKeys(row.Deliverables, row.Length);
+  const rawDeliverables = [text(row.Deliverables), text(row.Length)].filter(Boolean).join(" / ");
+  if (rawDeliverables && requested.length === 0) {
+    problems.unmappedDeliverables.set(rawDeliverables, (problems.unmappedDeliverables.get(rawDeliverables) ?? 0) + 1);
+  }
+
+  const posts = [
+    ["youtube", firstUrl(row["YouTube Link"])],
+    ["instagram", firstUrl(row["Instagram Link"])],
+    ["tiktok", firstUrl(row["TikTok Link"])],
+  ].filter(([, url]) => url);
+
+  const notes = [
+    text(row.Notes),
+    text(row["Next Action"]) && `Next action (Notion): ${text(row["Next Action"])}`,
+    text(row.Blockers) && `Blockers (Notion): ${text(row.Blockers)}`,
+    text(row["Brand Requirements"]) && `Brand requirements: ${text(row["Brand Requirements"])}`,
+    text(row["Revision Notes"]) && `Revision notes (Notion): ${text(row["Revision Notes"])}`,
+    rawDeliverables && `Deliverables (Notion): ${rawDeliverables}`,
+    `Imported from Notion (${BOARD}, stage "${notionStage}") on ${new Date().toISOString().slice(0, 10)}.`,
+  ].filter(Boolean).join("\n\n");
+
+  const dealValue = amount(row["Deal Size"]) ?? amount(row["Deal Value"]);
+  const firstContact = day(row["Date First Contact"]);
+  const closed = day(row["Date Deal Closed"]);
+  const paidOn = day(row["Payment Received"]);
+  const posted = day(row.Posted);
+  const isOpen = !["paid", "lost"].includes(dealStage);
+
+  plans.push({
+    name,
+    notionStage,
+    target,
+    override: override ? override.why ?? "card override" : null,
+    deal: {
+      external_ref: ref,
+      import_source: `notion:${BOARD}`,
+      title: name,
+      stage: dealStage,
+      owner_role: DEAL_OWNER[dealStage] ?? null,
+      next_due_on: isOpen ? day(row["Next Deadline"]) ?? day(row["Action Due"]) : null,
+      direction: BOARD === "michael_rizzo" ? (/yes|true|checked/i.test(row.Outreach ?? "") ? "outbound" : "inbound") : "inbound",
+      channel: null,
+      gmail_thread_url: firstUrl(row["Gmail Thread URL"] ?? row.gmail_thread_url),
+      deliverable_requested: requested,
+      deal_value: dealValue,
+      rate: dealValue,
+      post_deadline: day(row["Post Date Deadline"]),
+      close_date: closed,
+      lost_reason: dealStage === "lost" ? rule.lost_reason ?? "other" : null,
+      lost_note: dealStage === "lost" ? rule.lost_note ?? `Imported from ${BOARD}; no reason recorded` : null,
+      closed_at: dealStage === "paid" ? (paidOn ?? posted ?? closed) && `${paidOn ?? posted ?? closed}T12:00:00-07:00`
+        : dealStage === "lost" ? (firstContact ? `${firstContact}T12:00:00-07:00` : new Date().toISOString()) : null,
+      notes,
+      created_at: firstContact ? `${firstContact}T12:00:00-07:00` : undefined,
+    },
+    brand: brandFromName(name),
+    billing: { name: text(row["Legal Billing Name"]), email: text(row["Billing Email"]), address: text(row["Billing Address"]) },
+    contact: { name: text(row["Sponsor Contact Name"]), email: text(row["Sponsor Email"])?.toLowerCase() ?? null },
+    deliverable: ["deal_made", "awaiting_shipment", "in_production", "ar", "paid"].includes(dealStage)
+      ? {
+          type: requested.includes("long_form") ? "long_form" : requested.some((k) => k.startsWith("short") || k === "cross_posted_short") ? "short" : "other",
+          stage: dealStage === "in_production" ? deliverableStage : dealStage === "ar" || dealStage === "paid" ? "complete" : null,
+          owner_role: dealStage === "in_production" ? rule.owner?.toLowerCase() ?? DELIVERABLE_OWNER[deliverableStage] : null,
+          script_url: firstUrl(row.Script),
+          scripted_on: day(row["Date Scripted"]),
+          filmed_on: day(row.Filmed),
+          footage_url: firstUrl(row["Footage Drive:"]),
+          final_file_url: firstUrl(row["Completed Video Link"]),
+          posted_on: posted,
+          required_platforms: posts.map(([p]) => p),
+          posts,
+          // A card mid-revision needs an open round, or its deal page has
+          // nothing to fill in and it can never move on.
+          round: ["revision_edit", "revision_refilm"].includes(deliverableStage)
+            ? {
+                type: deliverableStage === "revision_refilm" ? "refilm_edit" : "edit_only",
+                items: revisionItems(row["Revision Notes"]),
+              }
+            : null,
+        }
+      : null,
+    invoice: firstUrl(row["Invoice Link"]) || paidOn
+      ? { url: firstUrl(row["Invoice Link"]), amount: dealValue ?? 0, paid_on: paidOn, method: text(row["Payment Method"]) }
+      : null,
+    history: [
+      firstContact && ["new_contact", firstContact],
+      closed && ["deal_made", closed],
+      day(row.Filmed) && ["ready_to_film", day(row.Filmed)],
+      posted && ["posted", posted],
+      paidOn && ["paid", paidOn],
+    ].filter(Boolean),
+  });
+}
+
+// --- Report -------------------------------------------------------------------
+
+const byTarget = new Map();
+for (const p of plans) byTarget.set(p.target, (byTarget.get(p.target) ?? 0) + 1);
+const openNoDue = plans.filter((p) => !["paid", "lost"].includes(p.deal.stage) && !p.deal.next_due_on);
+const noValue = plans.filter((p) => ["deal_made", "in_production", "ar", "paid"].includes(p.deal.stage) && !p.deal.deal_value);
+
+const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+const reportDir = join(IMPORT_DIR, "reports");
+mkdirSync(reportDir, { recursive: true });
+const reportBase = join(reportDir, `${BOARD}-${COMMIT ? "commit" : "dry-run"}-${stamp}`);
+
+const lines = [
+  `# ${BOARD} import ${COMMIT ? "(commit)" : "(dry run: nothing written)"}`,
+  "",
+  `Source: ${FILE.split("/").pop()} · client: ${clientSlug} · ${rows.length} rows read, ${plans.length} deals planned`,
+  "",
+  "## Deals by new stage",
+  ...[...byTarget.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `- ${k}: ${v}`),
+  "",
+  "## Needs a look",
+  `- Stages with no mapping: ${problems.unmappedStages.size === 0 ? "none" : [...problems.unmappedStages].map(([s, n]) => `"${s}" (${n})`).join(", ")}`,
+  `- Rows with no name (skipped): ${problems.noName}`,
+  `- Duplicate cards (same Gmail thread and name; second skipped): ${problems.duplicateRefs.length}${problems.duplicateRefs.map((d) => `\n  - ${d.name}`).join("")}`,
+  `- Open deals with no due date (will show without one until someone sets it): ${openNoDue.length}`,
+  `- Confirmed deals with no deal value: ${noValue.length}${noValue.map((p) => `\n  - ${p.name} (${p.target})`).join("")}`,
+  `- Deliverable text we couldn't turn into options (kept in notes): ${problems.unmappedDeliverables.size === 0 ? "none" : [...problems.unmappedDeliverables].map(([s, n]) => `\n  - "${s}" (${n})`).join("")}`,
+  `- Card overrides applied: ${plans.filter((p) => p.override).map((p) => `${p.name} → ${p.target}`).join(", ") || "none"}`,
+  "",
+  "## Deals past New Contact / Negotiating / Lost",
+  ...plans
+    .filter((p) => !["new_contact", "negotiating", "lost"].includes(p.deal.stage))
+    .map((p) => `- ${p.name}: "${p.notionStage}" → ${p.target}${p.deal.deal_value ? ` · $${p.deal.deal_value}` : ""}${p.deliverable ? ` · video: ${p.deliverable.stage ?? "not started"}` : ""}${p.deliverable?.round ? ` · revision round 1 with ${p.deliverable.round.items.length} note(s)` : ""}`),
+];
+writeFileSync(`${reportBase}.md`, lines.join("\n") + "\n");
+writeFileSync(`${reportBase}.json`, JSON.stringify({ board: BOARD, client: clientSlug, plans, problems: { ...problems, unmappedStages: [...problems.unmappedStages], unmappedDeliverables: [...problems.unmappedDeliverables] } }, null, 1));
+console.log(lines.join("\n"));
+console.log(`\nReport: ${reportBase}.md`);
+
+if (!COMMIT) {
+  console.log("\nDry run: nothing was written to the database. Re-run with --commit to import.");
+  process.exit(0);
+}
+
+// --- Commit -------------------------------------------------------------------
+
+const env = Object.fromEntries(
+  readFileSync(join(ROOT, ".env.local"), "utf8")
+    .split("\n")
+    .filter((l) => /^[A-Z_]+=/.test(l))
+    .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]),
+);
+const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+
+async function must(promise, what) {
+  const { data, error } = await promise;
+  if (error) throw new Error(`${what}: ${error.message}`);
+  return data;
+}
+
+const client = await must(db.from("clients").select("id").eq("slug", clientSlug).single(), "client");
+const team = await must(db.from("team_members").select("id, role, active"), "team");
+const assigned = await must(db.from("team_member_clients").select("team_member_id").eq("client_id", client.id), "assignments");
+const assignedIds = new Set(assigned.map((a) => a.team_member_id));
+const ownerFor = (role) =>
+  !role || role === "creator" || role === "editor" ? null
+    : team.find((m) => m.active && m.role === role && assignedIds.has(m.id))?.id
+      ?? team.find((m) => m.active && m.role === "admin")?.id ?? null;
+
+const orgCache = new Map();
+async function orgId(name, billing) {
+  if (!name) return null;
+  const key = name.toLowerCase();
+  if (orgCache.has(key)) return orgCache.get(key);
+  let org = await must(db.from("organizations").select("id").ilike("name", name).maybeSingle(), "find brand");
+  if (!org) {
+    org = await must(db.from("organizations").insert({
+      name, billing_name: billing.name, billing_email: billing.email, billing_address: billing.address,
+    }).select("id").single(), "add brand");
+  }
+  orgCache.set(key, org.id);
+  return org.id;
+}
+
+let created = 0, updated = 0, failed = 0;
+for (const p of plans) {
+  try {
+    const brandId = await orgId(p.brand, p.billing);
+    const existing = await must(db.from("deals").select("id, contact_id").eq("external_ref", p.deal.external_ref).maybeSingle(), "find deal");
+
+    let contactId = existing?.contact_id ?? null;
+    if (!contactId && (p.contact.name || p.contact.email)) {
+      const c = await must(db.from("contacts").insert({ name: p.contact.name ?? p.contact.email, email: p.contact.email, organization_id: brandId }).select("id").single(), "add contact");
+      contactId = c.id;
+    }
+
+    const row = { ...p.deal, client_id: client.id, brand_org_id: brandId, contact_id: contactId, owner_member_id: ownerFor(p.deal.owner_role) };
+    if (row.created_at === undefined) delete row.created_at;
+    let dealId;
+    if (existing) {
+      delete row.created_at;
+      await must(db.from("deals").update(row).eq("id", existing.id), "update deal");
+      dealId = existing.id;
+      updated++;
+    } else {
+      dealId = (await must(db.from("deals").insert(row).select("id").single(), "add deal")).id;
+      created++;
+    }
+
+    // Children are only added the first time, so a re-run never doubles them.
+    const hasDeliverable = (await must(db.from("deliverables").select("id").eq("deal_id", dealId), "deliverables")).length > 0;
+    if (p.deliverable && !hasDeliverable) {
+      const { posts, round, ...v } = p.deliverable;
+      const dlv = await must(db.from("deliverables").insert({
+        ...v, deal_id: dealId, external_ref: `${p.deal.external_ref}:1`, owner_member_id: ownerFor(v.owner_role),
+      }).select("id").single(), "add deliverable");
+      if (round) {
+        const r = await must(db.from("revision_rounds").insert({
+          deliverable_id: dlv.id, deal_id: dealId, round_number: 1, type: round.type,
+        }).select("id").single(), "add revision round");
+        await must(db.from("revision_items").insert(round.items.map((t, i) => ({
+          round_id: r.id, deal_id: dealId, text: t, position: i,
+        }))), "add revision items");
+      }
+      for (const [platform, url] of posts) {
+        await must(db.from("deliverable_posts").insert({ deliverable_id: dlv.id, deal_id: dealId, platform, live_url: url, posted_on: p.deliverable.posted_on }), "add post");
+      }
+    }
+
+    const hasInvoice = (await must(db.from("invoices").select("id").eq("deal_id", dealId), "invoices")).length > 0;
+    if (p.invoice && !hasInvoice) {
+      const inv = await must(db.from("invoices").insert({ deal_id: dealId, url: p.invoice.url, amount: p.invoice.amount, provider: /mercury/.test(p.invoice.url ?? "") ? "mercury" : null }).select("id").single(), "add invoice");
+      if (p.invoice.paid_on && p.invoice.amount > 0) {
+        const method = /paypal/i.test(p.invoice.method ?? "") ? "paypal" : /bank|wire|ach|transfer/i.test(p.invoice.method ?? "") ? "bank_transfer" : "other_platform";
+        await must(db.from("payments").insert({ invoice_id: inv.id, deal_id: dealId, amount: p.invoice.amount, received_on: p.invoice.paid_on, method, method_other: method === "other_platform" ? p.invoice.method ?? "Unknown (imported)" : null }), "add payment");
+      }
+    }
+
+    const hasHistory = (await must(db.from("stage_history").select("id").eq("deal_id", dealId).eq("source", "import"), "history")).length > 0;
+    if (!hasHistory) {
+      let from = null;
+      for (const [to, on] of p.history) {
+        await must(db.from("stage_history").insert({ deal_id: dealId, client_id: client.id, from_stage: from, to_stage: to, source: "import", moved_at: `${on}T12:00:00-07:00`, note: `From Notion (${BOARD})` }), "add history");
+        from = to;
+      }
+      await must(db.from("stage_history").insert({ deal_id: dealId, client_id: client.id, from_stage: from, to_stage: p.deal.stage, source: "import", note: `Imported from Notion stage "${p.notionStage}"` }), "add history");
+    }
+  } catch (e) {
+    failed++;
+    console.error(`FAILED ${p.name}: ${e.message}`);
+  }
+}
+console.log(`\nCommitted: ${created} created, ${updated} updated, ${failed} failed.`);
+process.exit(failed ? 1 : 0);
