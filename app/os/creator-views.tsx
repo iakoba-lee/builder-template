@@ -99,10 +99,12 @@ function CreatorClientFilter({
   clients,
   selectedSlug,
   basePath,
+  allLabel,
 }: {
   clients: CreatorClient[];
   selectedSlug: string;
   basePath: string;
+  allLabel?: string;
 }) {
   if (clients.length < 2) return null;
   return (
@@ -111,6 +113,7 @@ function CreatorClientFilter({
         clients={clients.map((c) => ({ slug: c.slug, name: c.name }))}
         clientSlug={selectedSlug}
         basePath={basePath}
+        allLabel={allLabel}
       />
     </div>
   );
@@ -413,7 +416,7 @@ export async function CreatorBoard({
         <p className="mt-0.5 text-sm text-[var(--os-sidebar)]">
           {clientName}. Deals move left to right. Videos show as their own cards while they&apos;re being made.
         </p>
-        <CreatorClientFilter clients={clients} selectedSlug={selectedSlug} basePath="/os" />
+        <CreatorClientFilter clients={clients} selectedSlug={selectedSlug} basePath="/os" allLabel="All channels" />
       </header>
       <div className="flex-1 overflow-x-auto bg-[var(--os-muted)]/15 px-4 py-4">
         <div className="flex min-h-[calc(100vh-10rem)] gap-3">

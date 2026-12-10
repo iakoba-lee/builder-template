@@ -9,12 +9,15 @@ export function ClientFilter({
   clientSlug,
   basePath,
   extraParams,
+  allLabel = "All clients",
 }: {
   clients: ClientOption[];
   clientSlug: string;
   basePath: string;
   /** Query keys to keep when the client changes (e.g. mine=1). */
   extraParams?: Record<string, string>;
+  /** Text for the show-everything option. */
+  allLabel?: string;
 }) {
   const router = useRouter();
 
@@ -31,7 +34,7 @@ export function ClientFilter({
         }}
         className="min-w-[12rem] rounded-md border border-[var(--os-border)] bg-[var(--os-bg)] px-3 py-1.5 text-sm text-[var(--os-fg)] focus:border-[var(--os-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--os-accent)]/25"
       >
-        <option value="">All clients</option>
+        <option value="">{allLabel}</option>
         {clients.map((c) => (
           <option key={c.slug} value={c.slug}>
             {c.name}

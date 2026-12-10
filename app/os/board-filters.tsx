@@ -26,6 +26,7 @@ export function BoardFilters({
           clients={clients}
           clientSlug={clientSlug}
           basePath="/os"
+          allLabel="All channels"
           extraParams={mine ? { mine: "1" } : undefined}
         />
 
