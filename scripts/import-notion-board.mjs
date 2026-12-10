@@ -39,6 +39,9 @@ const COMMIT = args.includes("--commit");
 // no Lost); --limit N stops after N deals.
 const ONLY_CONFIRMED = args.includes("--only-confirmed");
 const LIMIT = arg("limit") ? Number(arg("limit")) : Infinity;
+// Where the board's deals came from, when the board has no source column
+// (e.g. --source Email: every Kimball AI deal came in by email, Jacob 2026-12-09).
+const SOURCE = arg("source");
 if (!BOARD || !FILE) {
   console.error('Usage: node scripts/import-notion-board.mjs --board kimball_ai --file "<export>_all.csv" [--commit]');
   process.exit(1);
@@ -264,7 +267,7 @@ for (const row of rows) {
       owner_role: DEAL_OWNER[dealStage] ?? null,
       next_due_on: isOpen ? day(row["Next Deadline"]) ?? day(row["Action Due"]) : null,
       direction: BOARD === "michael_rizzo" ? (/yes|true|checked/i.test(row.Outreach ?? "") ? "outbound" : "inbound") : "inbound",
-      channel: null,
+      channel: SOURCE ?? null,
       // Notion's Referral checkbox exports as Yes / No.
       lead_type: /^(yes|true|checked)$/i.test(text(row.Referral) ?? "") ? "referral"
         : /^(no|false)$/i.test(text(row.Referral) ?? "") ? "organic" : null,
