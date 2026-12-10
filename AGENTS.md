@@ -121,3 +121,11 @@ about this repo. A rule is worth writing only if it would change what a future s
    brand. It lives at `/os` with its own layout, and it opens only on `agency-x-zeta.vercel.app`
    (plus localhost). `proxy.ts` returns 404 for `/os` on every other host. Jacob rejected Deals
    showing up in the Custom Adventurist admin and asked that the agency address be the only way in.
+7. [PROCESS] Never push a migration to production (Supabase project `agency-x`, which also serves
+   the live customadventurist.com page) without Jacob's OK for that exact migration. First run
+   `npm run test:db`. Then curl `https://customadventurist.com/` and
+   `https://agency-x-zeta.vercel.app/customadventurist` and note the status and the number of
+   `/l/` links. Then run `npx -y supabase@3.5.0 db push --dry-run --remote=lijnpcibhcckxhvwjalp`
+   and push only what it lists. Re-check both URLs right after. Never edit a migration that's
+   already applied; add a new one. Jacob: "make sure that the live site doesn't ever go down." In
+   Sprint 6, 0015 reached production from a Cursor session without these checks.
