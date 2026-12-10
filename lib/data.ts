@@ -54,12 +54,12 @@ export async function requireTeamMember() {
   if (!user) {
     redirect("/admin/login?next=/os");
   }
-  const [{ data: isTeam }, { data: isAdmin }, { data: row }] = await Promise.all([
+  const [{ data: isTeam }, { data: agencyAdmin }, { data: row }] = await Promise.all([
     supabase.rpc("is_team_member"),
     supabase.rpc("is_agency_admin"),
     supabase
       .from("team_members")
-      .select("id, role, display_name")
+      .select("id, role, display_name, active")
       .eq("email", (user.email ?? "").toLowerCase())
       .maybeSingle(),
   ]);
@@ -67,11 +67,14 @@ export async function requireTeamMember() {
     await supabase.auth.signOut();
     redirect("/admin/login?error=not-authorized&next=/os");
   }
+  // Agency OS admin = active team_members.role admin (spec 003). Also treat the
+  // link-page allowlist (is_agency_admin) as admin when there is no row yet.
+  const roleAdmin = row?.role === "admin" && row.active !== false;
   const member: TeamMember = {
     id: row?.id ?? null,
-    role: row?.role ?? "admin",
+    role: row?.role ?? (agencyAdmin ? "admin" : "unknown"),
     display_name: row?.display_name ?? user.email ?? "",
-    isAdmin: Boolean(isAdmin),
+    isAdmin: roleAdmin || Boolean(agencyAdmin),
   };
   return { supabase, user, member };
 }
