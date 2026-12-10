@@ -55,23 +55,23 @@ export default async function OsTeamPage() {
 
   return (
     <main className="flex min-h-full flex-col">
-      <header className="border-b border-neutral-200 px-6 py-5">
-        <h1 className="text-2xl font-bold text-neutral-900">Users</h1>
-        <p className="mt-1 text-sm text-neutral-600">
+      <header className="border-b border-[var(--os-border)] px-6 py-5">
+        <h1 className="text-2xl font-bold text-[var(--os-fg)]">Users</h1>
+        <p className="mt-1 text-sm text-[var(--os-sidebar)]">
           Everyone on the agency roster, grouped by account type.
         </p>
       </header>
 
-      <div className="flex-1 bg-neutral-50 px-6 py-6">
+      <div className="flex-1 bg-[var(--os-muted)]/15 px-6 py-6">
         <div className="space-y-6">
           {groups.map((group) => (
             <section
               key={group.role}
-              className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm"
+              className="overflow-hidden rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] shadow-sm"
             >
-              <div className="border-b border-neutral-200 px-4 py-3">
-                <h2 className="text-sm font-semibold text-neutral-900">{group.label}</h2>
-                <p className="mt-0.5 text-xs text-neutral-500">
+              <div className="border-b border-[var(--os-border)] px-4 py-3">
+                <h2 className="text-sm font-semibold text-[var(--os-fg)]">{group.label}</h2>
+                <p className="mt-0.5 text-xs text-[var(--os-sidebar)]">
                   {group.rows.length} {group.rows.length === 1 ? "person" : "people"}
                 </p>
               </div>
@@ -82,7 +82,7 @@ export default async function OsTeamPage() {
                     <col className="w-[44%]" />
                     <col className="w-[28%]" />
                   </colgroup>
-                  <thead className="border-b border-neutral-200 bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+                  <thead className="border-b border-[var(--os-border)] bg-[var(--os-muted)]/20 text-xs uppercase tracking-wide text-[var(--os-sidebar)]">
                     <tr>
                       <th className="px-4 py-2.5 font-medium">Display name</th>
                       <th className="px-4 py-2.5 font-medium">Email</th>
@@ -92,16 +92,16 @@ export default async function OsTeamPage() {
                   <tbody>
                     {group.rows.length === 0 ? (
                       <tr>
-                        <td colSpan={3} className="px-4 py-6 text-sm text-neutral-500">
+                        <td colSpan={3} className="px-4 py-6 text-sm text-[var(--os-sidebar)]">
                           No one with this account type yet.
                         </td>
                       </tr>
                     ) : (
                       group.rows.map((m) => (
-                        <tr key={m.id} className="border-b border-neutral-100 last:border-0">
+                        <tr key={m.id} className="border-b border-[var(--os-border)]/40 last:border-0">
                           <td
                             className={`truncate px-4 py-2.5 font-medium ${
-                              m.active ? "text-neutral-900" : "text-neutral-400"
+                              m.active ? "text-[var(--os-fg)]" : "text-[var(--os-muted)]"
                             }`}
                           >
                             {m.display_name}
@@ -111,14 +111,14 @@ export default async function OsTeamPage() {
                           </td>
                           <td
                             className={`truncate px-4 py-2.5 ${
-                              m.active ? "text-neutral-800" : "text-neutral-400"
+                              m.active ? "text-[var(--os-fg)]" : "text-[var(--os-muted)]"
                             }`}
                           >
                             {m.email}
                           </td>
                           <td
                             className={`truncate px-4 py-2.5 ${
-                              m.active ? "text-neutral-800" : "text-neutral-400"
+                              m.active ? "text-[var(--os-fg)]" : "text-[var(--os-muted)]"
                             }`}
                           >
                             {group.label}

@@ -33,10 +33,10 @@ export default async function DealsBoard({
   searchParams: Promise<{ client?: string; mine?: string; new?: string; error?: string }>;
 }) {
   const { supabase, member } = await requirePage("tracker");
-  if (isCreator(member)) {
-    return <CreatorBoard supabase={supabase} />;
-  }
   const { client: clientSlug = "", mine = "" } = await searchParams;
+  if (isCreator(member)) {
+    return <CreatorBoard supabase={supabase} clientSlug={clientSlug} />;
+  }
   const mayCreate = canSee("new_deal", member);
   const today = todayAgencyDay();
 
@@ -122,18 +122,18 @@ export default async function DealsBoard({
   const overdueCount = [...columns.values()].flat().filter((c) => c.overdue).length;
 
   return (
-    <main className="flex min-h-full flex-col bg-white">
-      <header className="border-b border-neutral-200 px-6 py-4">
+    <main className="flex min-h-full flex-col bg-[var(--os-bg)]">
+      <header className="border-b border-[var(--os-border)] px-6 py-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Deal tracker</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--os-fg)]">Deal tracker</h1>
           {overdueCount > 0 ? (
-            <p className="mt-0.5 text-sm text-neutral-500">
+            <p className="mt-0.5 text-sm text-[var(--os-sidebar)]">
               <span className="font-medium text-red-600">{overdueCount} overdue</span>
               {" · "}
               Deals move left to right. Videos show as their own cards in production.
             </p>
           ) : (
-            <p className="mt-0.5 text-sm text-neutral-500">
+            <p className="mt-0.5 text-sm text-[var(--os-sidebar)]">
               Deals move left to right. Videos show as their own cards in production.
             </p>
           )}
@@ -147,23 +147,23 @@ export default async function DealsBoard({
         />
       </header>
 
-      <div className="flex-1 overflow-x-auto bg-neutral-50 px-4 py-4">
+      <div className="flex-1 overflow-x-auto bg-[var(--os-muted)]/15 px-4 py-4">
         <div className="flex min-h-[calc(100vh-12rem)] gap-3">
           {BOARD_COLUMNS.map((col) => {
             const cards = columns.get(col.key) ?? [];
             const unit = col.level === "deliverable" ? "videos" : "deals";
             return (
               <section key={col.key} className="flex w-[17.5rem] shrink-0 flex-col">
-                <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
-                  <div className="h-1 rounded-t-lg bg-neutral-300" />
+                <div className="rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] shadow-sm">
+                  <div className="h-1 rounded-t-lg bg-[var(--os-accent)]" />
                   <div className="px-3 py-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-neutral-500" aria-hidden />
-                      <h2 className="truncate text-sm font-semibold text-neutral-900">
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--os-accent)]" aria-hidden />
+                      <h2 className="truncate text-sm font-semibold text-[var(--os-fg)]">
                         {stageLabel(col.key)}
                       </h2>
                     </div>
-                    <p className="mt-1 text-xs text-neutral-500">
+                    <p className="mt-1 text-xs text-[var(--os-sidebar)]">
                       {cards.length} {unit}
                     </p>
                   </div>
@@ -174,15 +174,15 @@ export default async function DealsBoard({
                     <Link
                       key={card.key}
                       href={`/os/deals/${card.dealId}`}
-                      className={`block rounded-lg border bg-white p-3 shadow-sm transition-colors hover:border-neutral-400 ${
+                      className={`block rounded-lg border bg-[var(--os-bg)] p-3 shadow-sm transition-colors hover:border-[var(--os-accent)] ${
                         card.overdue
                           ? "border-red-300 border-l-[3px] border-l-red-500"
-                          : "border-neutral-200"
+                          : "border-[var(--os-border)]"
                       }`}
                     >
-                      <p className="text-sm font-medium text-neutral-900">{card.title}</p>
-                      <p className="mt-0.5 text-xs text-neutral-500">{card.clientName}</p>
-                      <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-neutral-500">
+                      <p className="text-sm font-medium text-[var(--os-fg)]">{card.title}</p>
+                      <p className="mt-0.5 text-xs text-[var(--os-sidebar)]">{card.clientName}</p>
+                      <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-[var(--os-sidebar)]">
                         <span className="truncate">{card.ownerName}</span>
                         {card.due ? (
                           <span
@@ -196,7 +196,7 @@ export default async function DealsBoard({
                         ) : null}
                       </div>
                       {card.value != null ? (
-                        <p className="mt-2 text-xs font-medium text-neutral-800">{money(card.value)}</p>
+                        <p className="mt-2 text-xs font-medium text-[var(--os-fg)]">{money(card.value)}</p>
                       ) : null}
                     </Link>
                   ))}

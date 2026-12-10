@@ -36,7 +36,7 @@ export function NewDealModal({ clients }: { clients: ClientOption[] }) {
   return (
     <dialog
       ref={dialogRef}
-      className="m-auto w-[min(100%,36rem)] max-h-[90vh] overflow-y-auto rounded-xl border-0 bg-white p-0 shadow-2xl backdrop:bg-black/40"
+      className="m-auto w-[min(100%,36rem)] max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--os-border)] bg-[var(--os-bg)] p-0 text-[var(--os-fg)] shadow-2xl backdrop:bg-[var(--os-fg)]/40"
       onClose={close}
       onClick={(e) => {
         if (e.target === dialogRef.current) dialogRef.current?.close();
@@ -45,15 +45,15 @@ export function NewDealModal({ clients }: { clients: ClientOption[] }) {
       <div className="px-6 py-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-neutral-900">New deal</h2>
-            <p className="mt-1 text-sm text-neutral-600">
+            <h2 className="text-xl font-semibold text-[var(--os-fg)]">New deal</h2>
+            <p className="mt-1 text-sm text-[var(--os-sidebar)]">
               Starts in New Contact. You can fill in the rest on the deal page.
             </p>
           </div>
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
-            className="rounded-md px-2 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
+            className="rounded-md px-2 py-1 text-sm text-[var(--os-muted)] hover:bg-[var(--os-muted)]/20 hover:text-[var(--os-fg)]"
             aria-label="Close"
           >
             ✕

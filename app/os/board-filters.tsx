@@ -29,7 +29,7 @@ export function BoardFilters({
           extraParams={mine ? { mine: "1" } : undefined}
         />
 
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-neutral-700">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[var(--os-fg)]">
           <input
             type="checkbox"
             checked={mine}
@@ -40,22 +40,22 @@ export function BoardFilters({
               const s = qs.toString();
               router.push(s ? `/os?${s}` : "/os");
             }}
-            className="h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900"
+            className="h-4 w-4 rounded border-[var(--os-border)] text-[var(--os-accent)] accent-[var(--os-accent)] focus:ring-[var(--os-accent)]"
           />
           Assigned to me
         </label>
       </div>
 
       {newDealHref ? (
-      <Link
-        href={newDealHref}
-        className="inline-flex items-center gap-1.5 rounded-md bg-neutral-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-black"
-      >
-        <span aria-hidden className="text-base leading-none">
-          +
-        </span>
-        New deal
-      </Link>
+        <Link
+          href={newDealHref}
+          className="inline-flex items-center gap-1.5 rounded-md bg-[var(--os-accent)] px-3.5 py-2 text-sm font-medium text-[var(--os-bg)] hover:opacity-90"
+        >
+          <span aria-hidden className="text-base leading-none">
+            +
+          </span>
+          New deal
+        </Link>
       ) : null}
     </div>
   );

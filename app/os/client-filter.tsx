@@ -19,7 +19,7 @@ export function ClientFilter({
   const router = useRouter();
 
   return (
-    <label className="flex items-center gap-2 text-sm text-neutral-600">
+    <label className="flex items-center gap-2 text-sm text-[var(--os-sidebar)]">
       <span className="sr-only">Client</span>
       <select
         value={clientSlug}
@@ -29,7 +29,7 @@ export function ClientFilter({
           const s = qs.toString();
           router.push(s ? `${basePath}?${s}` : basePath);
         }}
-        className="min-w-[12rem] rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+        className="min-w-[12rem] rounded-md border border-[var(--os-border)] bg-[var(--os-bg)] px-3 py-1.5 text-sm text-[var(--os-fg)] focus:border-[var(--os-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--os-accent)]/25"
       >
         <option value="">All clients</option>
         {clients.map((c) => (

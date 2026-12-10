@@ -7,6 +7,7 @@ import {
   stageLabel,
 } from "@/lib/agency-os/stages";
 import { todayAgencyDay } from "@/lib/link-schedule";
+import { ClientFilter } from "./client-filter";
 import { confirmArrival, saveFilming, saveRefilm } from "./creator-actions";
 import { buttonClass, fmtDay, inputClass, labelClass, money, quietButtonClass } from "./ui";
 
@@ -56,25 +57,63 @@ type CreatorVideo = {
   missing: string[];
 };
 
-async function load(supabase: Supabase) {
-  const [{ data: deals }, { data: videos }, { data: client }] = await Promise.all([
+type CreatorClient = { id: string; slug: string; name: string };
+
+// A creator with more than one client (say, two channels) gets a client
+// dropdown, defaulting to all of them; with one client there's no dropdown.
+async function load(supabase: Supabase, clientSlug: string) {
+  const [{ data: deals }, { data: videos }, { data: assigned }] = await Promise.all([
     supabase.rpc("creator_deals"),
     supabase.rpc("creator_deliverables"),
-    supabase.from("team_member_clients").select("clients(name)").limit(1).maybeSingle(),
+    supabase.from("team_member_clients").select("clients(id, slug, name)"),
   ]);
+  const clients = ((assigned ?? []) as { clients: CreatorClient | CreatorClient[] | null }[])
+    .flatMap((row) => (Array.isArray(row.clients) ? row.clients : row.clients ? [row.clients] : []))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const selected = clients.length > 1 ? clients.find((c) => c.slug === clientSlug) : undefined;
+  const shown = selected ? [selected] : clients;
+  const shownIds = new Set(shown.map((c) => c.id));
+  const nameById = new Map(clients.map((c) => [c.id, c.name]));
+  const scopedDeals = ((deals ?? []) as CreatorDeal[]).filter((d) => shownIds.has(d.client_id));
+  const scopedDealIds = new Set(scopedDeals.map((d) => d.id));
   const clientName =
-    (client as { clients?: { name?: string } | null } | null)?.clients?.name ?? "Your deals";
+    shown.length === 0 ? "Your deals" : shown.map((c) => c.name).join(" and ");
   return {
-    deals: ((deals ?? []) as CreatorDeal[]).map((d) => ({
+    clients,
+    selectedSlug: selected?.slug ?? "",
+    // Label cards with their client only when several are showing at once.
+    clientLabel: (clientId: string) => (shown.length > 1 ? nameById.get(clientId) ?? "" : ""),
+    deals: scopedDeals.map((d) => ({
       ...d,
       deal_value: d.deal_value == null ? null : Number(d.deal_value),
       agency_fee: d.agency_fee == null ? null : Number(d.agency_fee),
       creator_cut: d.creator_cut == null ? null : Number(d.creator_cut),
       received: Number(d.received ?? 0),
     })),
-    videos: (videos ?? []) as CreatorVideo[],
+    videos: ((videos ?? []) as CreatorVideo[]).filter((v) => scopedDealIds.has(v.deal_id)),
     clientName,
   };
+}
+
+function CreatorClientFilter({
+  clients,
+  selectedSlug,
+  basePath,
+}: {
+  clients: CreatorClient[];
+  selectedSlug: string;
+  basePath: string;
+}) {
+  if (clients.length < 2) return null;
+  return (
+    <div className="mt-3">
+      <ClientFilter
+        clients={clients.map((c) => ({ slug: c.slug, name: c.name }))}
+        clientSlug={selectedSlug}
+        basePath={basePath}
+      />
+    </div>
+  );
 }
 
 const videoName = (v: CreatorVideo) =>
@@ -87,12 +126,18 @@ const dealName = (d: CreatorDeal) => d.brand_name || d.title;
 export async function CreatorDashboard({
   supabase,
   flash,
+  clientSlug = "",
 }: {
   supabase: Supabase;
   flash: { error?: string; missing?: string; done?: string };
+  clientSlug?: string;
 }) {
-  const { deals, videos, clientName } = await load(supabase);
+  const { deals, videos, clientName, clients, selectedSlug, clientLabel } = await load(supabase, clientSlug);
   const today = todayAgencyDay();
+  const named = (d: CreatorDeal) => {
+    const label = clientLabel(d.client_id);
+    return label ? `${dealName(d)} (${label})` : dealName(d);
+  };
   const dealById = new Map(deals.map((d) => [d.id, d]));
 
   const arrivals = deals.filter(
@@ -124,13 +169,14 @@ export async function CreatorDashboard({
   const flashMissing = flash.missing ? flash.missing.split("|") : [];
 
   return (
-    <main className="flex min-h-full flex-col bg-white">
-      <header className="border-b border-neutral-200 px-6 py-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Dashboard</h1>
-        <p className="mt-0.5 text-sm text-neutral-500">{clientName}: your deals, your next steps and your cut.</p>
+    <main className="flex min-h-full flex-col bg-[var(--os-bg)]">
+      <header className="border-b border-[var(--os-border)] px-6 py-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--os-fg)]">Dashboard</h1>
+        <p className="mt-0.5 text-sm text-[var(--os-sidebar)]">{clientName}: your deals, your next steps and your cut.</p>
+        <CreatorClientFilter clients={clients} selectedSlug={selectedSlug} basePath="/os/dashboard" />
       </header>
 
-      <div className="flex-1 bg-neutral-50 px-6 py-6">
+      <div className="flex-1 bg-[var(--os-muted)]/15 px-6 py-6">
         {flash.error ? (
           <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{flash.error}</p>
         ) : null}
@@ -145,30 +191,30 @@ export async function CreatorDashboard({
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {tiles.map((t) => (
-            <div key={t.label} className="rounded-lg border border-neutral-200 bg-white px-4 py-3 shadow-sm">
-              <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">{t.label}</p>
-              <p className={`mt-1 text-2xl font-semibold tabular-nums ${t.hot ? "text-red-600" : "text-neutral-900"}`}>
+            <div key={t.label} className="rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] px-4 py-3 shadow-sm">
+              <p className="text-xs font-medium uppercase tracking-wide text-[var(--os-sidebar)]">{t.label}</p>
+              <p className={`mt-1 text-2xl font-semibold tabular-nums ${t.hot ? "text-red-600" : "text-[var(--os-fg)]"}`}>
                 {t.value}
               </p>
             </div>
           ))}
         </div>
 
-        <section className="mt-6 rounded-lg border border-neutral-200 bg-white shadow-sm">
-          <div className="border-b border-neutral-200 px-4 py-3">
-            <h2 className="text-sm font-semibold text-neutral-900">Your turn</h2>
-            <p className="mt-0.5 text-xs text-neutral-500">Things only you can do. The team picks up from here.</p>
+        <section className="mt-6 rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] shadow-sm">
+          <div className="border-b border-[var(--os-border)] px-4 py-3">
+            <h2 className="text-sm font-semibold text-[var(--os-fg)]">Your turn</h2>
+            <p className="mt-0.5 text-xs text-[var(--os-sidebar)]">Things only you can do. The team picks up from here.</p>
           </div>
           {yourTurn === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-neutral-500">Nothing waiting on you right now.</p>
+            <p className="px-4 py-8 text-center text-sm text-[var(--os-sidebar)]">Nothing waiting on you right now.</p>
           ) : (
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-[var(--os-border)]/40">
               {arrivals.map((d) => (
                 <form key={d.id} action={confirmArrival} className="flex flex-wrap items-end gap-3 px-4 py-4">
                   <input type="hidden" name="deal_id" value={d.id} />
                   <div className="min-w-48 flex-1">
-                    <p className="text-sm font-medium text-neutral-900">{dealName(d)}: product on its way</p>
-                    <p className="text-xs text-neutral-500">Tell us when it arrives so filming can be planned.</p>
+                    <p className="text-sm font-medium text-[var(--os-fg)]">{named(d)}: product on its way</p>
+                    <p className="text-xs text-[var(--os-sidebar)]">Tell us when it arrives so filming can be planned.</p>
                   </div>
                   <label className={labelClass}>
                     Arrived on
@@ -187,17 +233,17 @@ export async function CreatorDashboard({
                   <form key={v.id} id={`v-${v.id}`} action={saveFilming} className="px-4 py-4">
                     <input type="hidden" name="deliverable_id" value={v.id} />
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-sm font-medium text-neutral-900">
-                        Film {d ? dealName(d) : ""}: {videoName(v)}
+                      <p className="text-sm font-medium text-[var(--os-fg)]">
+                        Film {d ? named(d) : ""}: {videoName(v)}
                       </p>
-                      <p className={`text-xs ${overdue ? "font-semibold text-red-600" : "text-neutral-500"}`}>
+                      <p className={`text-xs ${overdue ? "font-semibold text-red-600" : "text-[var(--os-sidebar)]"}`}>
                         {overdue ? "Overdue " : "Due "}
                         {fmtDay(v.next_due_on)}
                         {d?.post_deadline ? ` · posts by ${fmtDay(d.post_deadline)}` : ""}
                       </p>
                     </div>
                     {v.script_url ? (
-                      <a href={v.script_url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-neutral-700 underline">
+                      <a href={v.script_url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-[var(--os-sidebar)] underline">
                         Open the script
                       </a>
                     ) : null}
@@ -232,11 +278,11 @@ export async function CreatorDashboard({
                 return (
                   <form key={v.id} id={`v-${v.id}`} action={saveRefilm} className="px-4 py-4">
                     <input type="hidden" name="deliverable_id" value={v.id} />
-                    <p className="text-sm font-medium text-neutral-900">
-                      Re-film {d ? dealName(d) : ""}: {videoName(v)} (round {v.rounds})
+                    <p className="text-sm font-medium text-[var(--os-fg)]">
+                      Re-film {d ? named(d) : ""}: {videoName(v)} (round {v.rounds})
                     </p>
                     {v.current_round_notes?.length ? (
-                      <ul className="mt-2 list-disc pl-5 text-sm text-neutral-700">
+                      <ul className="mt-2 list-disc pl-5 text-sm text-[var(--os-sidebar)]">
                         {v.current_round_notes.map((note) => (
                           <li key={note}>{note}</li>
                         ))}
@@ -261,23 +307,23 @@ export async function CreatorDashboard({
           )}
         </section>
 
-        <section className="mt-6 rounded-lg border border-neutral-200 bg-white shadow-sm">
-          <div className="border-b border-neutral-200 px-4 py-3">
-            <h2 className="text-sm font-semibold text-neutral-900">Coming up</h2>
-            <p className="mt-0.5 text-xs text-neutral-500">Agreed post dates.</p>
+        <section className="mt-6 rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] shadow-sm">
+          <div className="border-b border-[var(--os-border)] px-4 py-3">
+            <h2 className="text-sm font-semibold text-[var(--os-fg)]">Coming up</h2>
+            <p className="mt-0.5 text-xs text-[var(--os-sidebar)]">Agreed post dates.</p>
           </div>
           {upcoming.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-neutral-500">No post dates set yet.</p>
+            <p className="px-4 py-8 text-center text-sm text-[var(--os-sidebar)]">No post dates set yet.</p>
           ) : (
-            <ul className="divide-y divide-neutral-100 text-sm">
+            <ul className="divide-y divide-[var(--os-border)]/40 text-sm">
               {upcoming.map((v) => {
                 const d = dealById.get(v.deal_id);
                 return (
                   <li key={v.id} className="flex justify-between gap-3 px-4 py-2.5">
-                    <span className="text-neutral-900">
-                      {d ? dealName(d) : ""}: {videoName(v)}
+                    <span className="text-[var(--os-fg)]">
+                      {d ? named(d) : ""}: {videoName(v)}
                     </span>
-                    <span className="text-neutral-500">{fmtDay(v.post_on)}</span>
+                    <span className="text-[var(--os-sidebar)]">{fmtDay(v.post_on)}</span>
                   </li>
                 );
               })}
@@ -311,8 +357,14 @@ type CreatorCard = {
   fee: number | null;
 };
 
-export async function CreatorBoard({ supabase }: { supabase: Supabase }) {
-  const { deals, videos, clientName } = await load(supabase);
+export async function CreatorBoard({
+  supabase,
+  clientSlug = "",
+}: {
+  supabase: Supabase;
+  clientSlug?: string;
+}) {
+  const { deals, videos, clientName, clients, selectedSlug, clientLabel } = await load(supabase, clientSlug);
   const today = todayAgencyDay();
   const columns = new Map<string, CreatorCard[]>(CREATOR_COLUMNS.map((c) => [c.key, []]));
   const dealById = new Map(deals.map((d) => [d.id, d]));
@@ -322,7 +374,9 @@ export async function CreatorBoard({ supabase }: { supabase: Supabase }) {
     columns.get(d.stage)!.push({
       key: d.id,
       title: dealName(d),
-      subtitle: d.deliverable_requested.map(deliverableRequestLabel).join(", "),
+      subtitle: [clientLabel(d.client_id), d.deliverable_requested.map(deliverableRequestLabel).join(", ")]
+        .filter(Boolean)
+        .join(" · "),
       due: d.stage === "paid" ? null : d.post_deadline,
       overdue: false,
       yourTurn: d.stage === "awaiting_shipment" && !!d.physical_product && !d.product_arrived_on,
@@ -337,7 +391,12 @@ export async function CreatorBoard({ supabase }: { supabase: Supabase }) {
     columns.get(v.stage)!.push({
       key: v.id,
       title: `${dealName(d)}: ${videoName(v)}`,
-      subtitle: v.rounds > 0 ? `${v.rounds} revision round${v.rounds === 1 ? "" : "s"}` : "",
+      subtitle: [
+        clientLabel(d.client_id),
+        v.rounds > 0 ? `${v.rounds} revision round${v.rounds === 1 ? "" : "s"}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
       due: v.next_due_on,
       overdue: !!v.next_due_on && v.next_due_on < today,
       yourTurn: v.owner_role === "creator",
@@ -348,22 +407,23 @@ export async function CreatorBoard({ supabase }: { supabase: Supabase }) {
   }
 
   return (
-    <main className="flex min-h-full flex-col bg-white">
-      <header className="border-b border-neutral-200 px-6 py-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Deal tracker</h1>
-        <p className="mt-0.5 text-sm text-neutral-500">
+    <main className="flex min-h-full flex-col bg-[var(--os-bg)]">
+      <header className="border-b border-[var(--os-border)] px-6 py-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--os-fg)]">Deal tracker</h1>
+        <p className="mt-0.5 text-sm text-[var(--os-sidebar)]">
           {clientName}. Deals move left to right. Videos show as their own cards while they&apos;re being made.
         </p>
+        <CreatorClientFilter clients={clients} selectedSlug={selectedSlug} basePath="/os" />
       </header>
-      <div className="flex-1 overflow-x-auto bg-neutral-50 px-4 py-4">
+      <div className="flex-1 overflow-x-auto bg-[var(--os-muted)]/15 px-4 py-4">
         <div className="flex min-h-[calc(100vh-10rem)] gap-3">
           {CREATOR_COLUMNS.map((col) => {
             const cards = columns.get(col.key) ?? [];
             return (
               <section key={col.key} className="flex w-[16rem] shrink-0 flex-col">
-                <div className="rounded-lg border border-neutral-200 bg-white px-3 py-2.5 shadow-sm">
-                  <h2 className="truncate text-sm font-semibold text-neutral-900">{stageLabel(col.key)}</h2>
-                  <p className="mt-0.5 text-xs text-neutral-500">
+                <div className="rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] px-3 py-2.5 shadow-sm">
+                  <h2 className="truncate text-sm font-semibold text-[var(--os-fg)]">{stageLabel(col.key)}</h2>
+                  <p className="mt-0.5 text-xs text-[var(--os-sidebar)]">
                     {cards.length} {col.level === "video" ? "videos" : "deals"}
                   </p>
                 </div>
@@ -371,19 +431,19 @@ export async function CreatorBoard({ supabase }: { supabase: Supabase }) {
                   {cards.map((card) => (
                     <div
                       key={card.key}
-                      className={`rounded-lg border bg-white p-3 shadow-sm ${
+                      className={`rounded-lg border bg-[var(--os-bg)] p-3 shadow-sm ${
                         card.overdue
                           ? "border-red-300 border-l-[3px] border-l-red-500"
                           : card.yourTurn
-                            ? "border-neutral-900"
-                            : "border-neutral-200"
+                            ? "border-[var(--os-accent)]"
+                            : "border-[var(--os-border)]"
                       }`}
                     >
-                      <p className="text-sm font-medium text-neutral-900">{card.title}</p>
-                      {card.subtitle ? <p className="mt-0.5 text-xs text-neutral-500">{card.subtitle}</p> : null}
-                      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-neutral-500">
+                      <p className="text-sm font-medium text-[var(--os-fg)]">{card.title}</p>
+                      {card.subtitle ? <p className="mt-0.5 text-xs text-[var(--os-sidebar)]">{card.subtitle}</p> : null}
+                      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-[var(--os-sidebar)]">
                         {card.yourTurn ? (
-                          <span className="rounded bg-neutral-900 px-1.5 py-0.5 font-medium text-white">Your turn</span>
+                          <span className="rounded bg-[var(--os-accent)] px-1.5 py-0.5 font-medium text-[var(--os-bg)]">Your turn</span>
                         ) : (
                           <span />
                         )}
@@ -395,9 +455,9 @@ export async function CreatorBoard({ supabase }: { supabase: Supabase }) {
                         ) : null}
                       </div>
                       {card.cut != null ? (
-                        <p className="mt-2 text-xs text-neutral-800">
+                        <p className="mt-2 text-xs text-[var(--os-fg)]">
                           <span className="font-semibold">Your cut {money(card.cut)}</span>
-                          <span className="text-neutral-500">
+                          <span className="text-[var(--os-sidebar)]">
                             {" "}
                             of {money(card.value)} · agency fee {money(card.fee)}
                           </span>

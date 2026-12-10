@@ -35,7 +35,7 @@ export default async function DashboardPage({
   const { supabase, member } = await requirePage("dashboard");
   const { client: clientSlug = "", period: periodRaw, error, missing, done } = await searchParams;
   if (isCreator(member)) {
-    return <CreatorDashboard supabase={supabase} flash={{ error, missing, done }} />;
+    return <CreatorDashboard supabase={supabase} flash={{ error, missing, done }} clientSlug={clientSlug} />;
   }
   const period = parseAgencyPeriod(periodRaw);
   // deals.created_at: when the deal was entered. Prefer creation over stage-move
@@ -141,10 +141,10 @@ export default async function DashboardPage({
             : null;
 
   return (
-    <main className="flex min-h-full flex-col bg-white">
-      <header className="border-b border-neutral-200 px-6 py-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Dashboard</h1>
-        <p className="mt-0.5 text-sm text-neutral-500">
+    <main className="flex min-h-full flex-col bg-[var(--os-bg)]">
+      <header className="border-b border-[var(--os-border)] px-6 py-4">
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--os-fg)]">Dashboard</h1>
+        <p className="mt-0.5 text-sm text-[var(--os-sidebar)]">
           Deal counts and value by outreach channel
           {selectedClient ? ` for ${selectedClient.name}` : ""}
           {periodLabel ? ` · ${periodLabel}` : ""}.
@@ -164,31 +164,31 @@ export default async function DashboardPage({
         </div>
       </header>
 
-      <div className="flex-1 bg-neutral-50 px-6 py-6">
+      <div className="flex-1 bg-[var(--os-muted)]/15 px-6 py-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {summary.map((s) => (
             <div
               key={s.label}
-              className="rounded-lg border border-neutral-200 bg-white px-4 py-3 shadow-sm"
+              className="rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] px-4 py-3 shadow-sm"
             >
-              <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+              <p className="text-xs font-medium uppercase tracking-wide text-[var(--os-sidebar)]">
                 {s.label}
               </p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-neutral-900">{s.value}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--os-fg)]">{s.value}</p>
             </div>
           ))}
         </div>
 
-        <section className="mt-6 overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
-          <div className="border-b border-neutral-200 px-4 py-3">
-            <h2 className="text-sm font-semibold text-neutral-900">By channel</h2>
-            <p className="mt-0.5 text-xs text-neutral-500">
+        <section className="mt-6 overflow-hidden rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] shadow-sm">
+          <div className="border-b border-[var(--os-border)] px-4 py-3">
+            <h2 className="text-sm font-semibold text-[var(--os-fg)]">By channel</h2>
+            <p className="mt-0.5 text-xs text-[var(--os-sidebar)]">
               Channel is the outreach source on each deal (Email, IG DM, Upfluence…).
             </p>
           </div>
 
           {rows.length === 0 ? (
-            <p className="px-4 py-10 text-center text-sm text-neutral-500">
+            <p className="px-4 py-10 text-center text-sm text-[var(--os-sidebar)]">
               No deals
               {selectedClient ? ` for ${selectedClient.name}` : ""}
               {periodLabel ? ` ${periodLabel}` : ""} yet.
@@ -196,7 +196,7 @@ export default async function DashboardPage({
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full text-left text-sm">
-                <thead className="border-b border-neutral-200 bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+                <thead className="border-b border-[var(--os-border)] bg-[var(--os-muted)]/20 text-xs uppercase tracking-wide text-[var(--os-sidebar)]">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Channel</th>
                     <th className="px-4 py-2.5 font-medium tabular-nums">Deals</th>
@@ -210,22 +210,22 @@ export default async function DashboardPage({
                 </thead>
                 <tbody>
                   {rows.map((r) => (
-                    <tr key={r.channel} className="border-b border-neutral-100 last:border-0">
-                      <td className="px-4 py-2.5 font-medium text-neutral-900">
+                    <tr key={r.channel} className="border-b border-[var(--os-border)]/40 last:border-0">
+                      <td className="px-4 py-2.5 font-medium text-[var(--os-fg)]">
                         {r.channel}
                         {r.channel === "Not set" ? (
-                          <span className="ml-2 text-xs font-normal text-neutral-400">
+                          <span className="ml-2 text-xs font-normal text-[var(--os-muted)]">
                             missing on deal
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-4 py-2.5 tabular-nums text-neutral-800">{r.deals}</td>
-                      <td className="px-4 py-2.5 tabular-nums text-neutral-800">{r.open}</td>
-                      <td className="px-4 py-2.5 tabular-nums text-neutral-800">{r.paid}</td>
-                      <td className="px-4 py-2.5 tabular-nums text-neutral-800">{r.lost}</td>
-                      <td className="px-4 py-2.5 tabular-nums text-neutral-800">{r.inbound}</td>
-                      <td className="px-4 py-2.5 tabular-nums text-neutral-800">{r.outbound}</td>
-                      <td className="px-4 py-2.5 tabular-nums text-neutral-800">
+                      <td className="px-4 py-2.5 tabular-nums text-[var(--os-fg)]">{r.deals}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-[var(--os-fg)]">{r.open}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-[var(--os-fg)]">{r.paid}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-[var(--os-fg)]">{r.lost}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-[var(--os-fg)]">{r.inbound}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-[var(--os-fg)]">{r.outbound}</td>
+                      <td className="px-4 py-2.5 tabular-nums text-[var(--os-fg)]">
                         {r.valuedDeals > 0 ? money(r.value) : "—"}
                       </td>
                     </tr>

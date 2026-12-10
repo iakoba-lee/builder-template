@@ -8,8 +8,8 @@ export default async function OsSettingsPage() {
 
   return (
     <main className="max-w-2xl px-8 py-8">
-      <h1 className="text-3xl font-bold text-neutral-900">Settings</h1>
-      <p className="mt-2 text-sm text-neutral-600">
+      <h1 className="text-3xl font-bold text-[var(--os-fg)]">Settings</h1>
+      <p className="mt-2 text-sm text-[var(--os-sidebar)]">
         Your profile for Agency OS. Account type is set by an admin.
       </p>
       <ProfileForm

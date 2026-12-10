@@ -45,7 +45,7 @@ import {
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-const card = "rounded-xl bg-white p-6 shadow-sm";
+const card = "rounded-xl border border-[var(--os-border)] bg-[var(--os-bg)] p-6 shadow-sm";
 
 export default async function DealPage({
   params,
@@ -146,28 +146,31 @@ export default async function DealPage({
 
   return (
     <main className="max-w-5xl px-8 py-8">
-      <Link href="/os" className="text-sm text-neutral-500 hover:text-neutral-800">
+      <Link
+        href="/os"
+        className="text-sm text-[var(--os-accent)] hover:underline"
+      >
         ← Deal tracker
       </Link>
 
       {/* Header ----------------------------------------------------------- */}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-neutral-900">{deal.title}</h1>
-          <p className="mt-1 text-sm text-neutral-600">
+          <h1 className="text-3xl font-bold text-[var(--os-fg)]">{deal.title}</h1>
+          <p className="mt-1 text-sm text-[var(--os-sidebar)]">
             {client?.name}
             {org?.name ? ` · ${org.name}` : ""}
             {deal.direction ? ` · ${deal.direction}` : ""}
           </p>
         </div>
         <div className="text-right text-sm">
-          <span className="inline-block rounded-full bg-[#111] px-3 py-1 text-xs font-semibold text-white">
+          <span className="inline-block rounded-full bg-[var(--os-sidebar)] px-3 py-1 text-xs font-semibold text-[var(--os-bg)]">
             {stage.number ? `${stage.number}. ` : ""}
             {stage.label}
           </span>
           {open ? (
-            <p className="mt-2 text-neutral-600">
-              Owner: <span className="font-medium text-neutral-900">{ownerOf(deal)}</span>
+            <p className="mt-2 text-[var(--os-sidebar)]">
+              Owner: <span className="font-medium text-[var(--os-fg)]">{ownerOf(deal)}</span>
               {" · "}
               <span className={overdue ? "font-semibold text-red-600" : ""}>
                 {overdue ? "Overdue " : "Due "}
@@ -175,7 +178,7 @@ export default async function DealPage({
               </span>
             </p>
           ) : null}
-          {archived ? <p className="mt-2 text-neutral-500">Archived. Read-only.</p> : null}
+          {archived ? <p className="mt-2 text-[var(--os-muted)]">Archived. Read-only.</p> : null}
         </div>
       </div>
 
@@ -285,7 +288,7 @@ export default async function DealPage({
                     </p>
                   </div>
                   <div className="text-right text-sm">
-                    <span className="inline-block rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold text-neutral-800">
+                    <span className="inline-block rounded-full bg-[var(--os-muted)]/25 px-3 py-1 text-xs font-semibold text-[var(--os-fg)]">
                       {vStage?.number ? `${vStage.number}. ` : ""}
                       {stageLabel(v.stage)}
                     </span>
@@ -432,7 +435,7 @@ export default async function DealPage({
                   </p>
                 </div>
                 {inv.url ? (
-                  <a href={inv.url} target="_blank" rel="noreferrer" className="text-xs text-[#2f6bff] hover:underline">
+                  <a href={inv.url} target="_blank" rel="noreferrer" className="text-xs text-[var(--os-accent)] hover:underline">
                     Open invoice
                   </a>
                 ) : null}
@@ -483,7 +486,7 @@ export default async function DealPage({
         </div>
         {!archived && deal.stage !== "lost" ? (
           <details className="mt-4" open={deal.stage === "deal_made" && !dealInvoice}>
-            <summary className="cursor-pointer text-sm font-medium text-[#2f6bff]">Record an invoice</summary>
+            <summary className="cursor-pointer text-sm font-medium text-[var(--os-accent)]">Record an invoice</summary>
             <form action={addInvoice} className="mt-3 grid gap-3 sm:grid-cols-3">
               <input type="hidden" name="deal_id" value={deal.id} />
               <label className={labelClass}>
@@ -771,7 +774,7 @@ function RoundPanel({
   deliverableId: string;
 }) {
   return (
-    <div className="mt-4 rounded-lg bg-[#f5f7fb] p-4">
+    <div className="mt-4 rounded-lg border border-[var(--os-border)] bg-[var(--os-muted)]/15 p-4">
       <p className="text-sm font-semibold">
         Round {round.round_number} · {round.type === "refilm_edit" ? "Re-film + edit" : "Edit only"}
         {round.billable ? <span className="ml-2 rounded bg-amber-200 px-1.5 text-xs text-amber-900">Billable</span> : null}
@@ -787,12 +790,14 @@ function RoundPanel({
               <button type="submit" className="flex items-start gap-2 text-left text-sm">
                 <span
                   className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] ${
-                    item.addressed_at ? "border-[#2f6bff] bg-[#2f6bff] text-white" : "border-neutral-300 bg-white"
+                    item.addressed_at
+                      ? "border-[var(--os-accent)] bg-[var(--os-accent)] text-[var(--os-bg)]"
+                      : "border-[var(--os-border)] bg-[var(--os-bg)]"
                   }`}
                 >
                   {item.addressed_at ? "✓" : ""}
                 </span>
-                <span className={item.addressed_at ? "text-neutral-500 line-through" : ""}>{item.text}</span>
+                <span className={item.addressed_at ? "text-[var(--os-muted)] line-through" : ""}>{item.text}</span>
               </button>
             </form>
           </li>

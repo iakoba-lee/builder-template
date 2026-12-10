@@ -80,9 +80,9 @@ export function ProfileForm({ displayName, email, accountTypeLabel }: Props) {
 
   return (
     <div className="mt-8 space-y-8">
-      <form onSubmit={handleName} className="space-y-3 border-b border-neutral-200 pb-8">
-        <h2 className="text-lg font-semibold text-neutral-900">Display name</h2>
-        <p className="text-sm text-neutral-600">Shown in the nav and on the deal board.</p>
+      <form onSubmit={handleName} className="space-y-3 border-b border-[var(--os-border)] pb-8">
+        <h2 className="text-lg font-semibold text-[var(--os-fg)]">Display name</h2>
+        <p className="text-sm text-[var(--os-sidebar)]">Shown in the nav and on the deal board.</p>
         <label className={labelClass}>
           Name
           <input
@@ -98,13 +98,13 @@ export function ProfileForm({ displayName, email, accountTypeLabel }: Props) {
             {nameSaving ? "Saving…" : "Save name"}
           </button>
           {nameError && <p className="text-sm text-red-600">{nameError}</p>}
-          {nameMessage && <p className="text-sm text-neutral-700">{nameMessage}</p>}
+          {nameMessage && <p className="text-sm text-[var(--os-fg)]">{nameMessage}</p>}
         </div>
       </form>
 
-      <form onSubmit={handleEmail} className="space-y-3 border-b border-neutral-200 pb-8">
-        <h2 className="text-lg font-semibold text-neutral-900">Email</h2>
-        <p className="text-sm text-neutral-600">Your sign-in email for Agency OS.</p>
+      <form onSubmit={handleEmail} className="space-y-3 border-b border-[var(--os-border)] pb-8">
+        <h2 className="text-lg font-semibold text-[var(--os-fg)]">Email</h2>
+        <p className="text-sm text-[var(--os-sidebar)]">Your sign-in email for Agency OS.</p>
         <label className={labelClass}>
           Email
           <input
@@ -120,12 +120,12 @@ export function ProfileForm({ displayName, email, accountTypeLabel }: Props) {
             {emailSaving ? "Saving…" : "Save email"}
           </button>
           {emailError && <p className="text-sm text-red-600">{emailError}</p>}
-          {emailMessage && <p className="text-sm text-neutral-700">{emailMessage}</p>}
+          {emailMessage && <p className="text-sm text-[var(--os-fg)]">{emailMessage}</p>}
         </div>
       </form>
 
-      <form onSubmit={handlePassword} className="space-y-3 border-b border-neutral-200 pb-8">
-        <h2 className="text-lg font-semibold text-neutral-900">Password</h2>
+      <form onSubmit={handlePassword} className="space-y-3 border-b border-[var(--os-border)] pb-8">
+        <h2 className="text-lg font-semibold text-[var(--os-fg)]">Password</h2>
         <label className={labelClass}>
           New
           <input
@@ -157,20 +157,20 @@ export function ProfileForm({ displayName, email, accountTypeLabel }: Props) {
             {passwordSaving ? "Saving…" : "Save password"}
           </button>
           {passwordError && <p className="text-sm text-red-600">{passwordError}</p>}
-          {passwordMessage && <p className="text-sm text-neutral-700">{passwordMessage}</p>}
+          {passwordMessage && <p className="text-sm text-[var(--os-fg)]">{passwordMessage}</p>}
         </div>
       </form>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-neutral-900">Account type</h2>
-        <p className="text-sm text-neutral-600">Set by an admin. You can view it here only.</p>
+        <h2 className="text-lg font-semibold text-[var(--os-fg)]">Account type</h2>
+        <p className="text-sm text-[var(--os-sidebar)]">Set by an admin. You can view it here only.</p>
         <label className={labelClass}>
           Account type
           <input
             type="text"
             readOnly
             value={accountTypeLabel}
-            className={`${inputClass} bg-neutral-50 text-neutral-700`}
+            className={`${inputClass} bg-[var(--os-muted)]/20 text-[var(--os-sidebar)]`}
           />
         </label>
       </section>

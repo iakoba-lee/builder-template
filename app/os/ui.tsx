@@ -33,16 +33,16 @@ export function money(value: number | string | null | undefined): string {
 }
 
 export const inputClass =
-  "mt-1 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm normal-case tracking-normal text-neutral-900 focus:border-neutral-900 focus:outline-none";
+  "mt-1 w-full rounded-md border border-[var(--os-border)] bg-[var(--os-bg)] px-3 py-2 text-sm normal-case tracking-normal text-[var(--os-fg)] focus:border-[var(--os-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--os-accent)]/25";
 
-export const labelClass = "block text-xs font-medium uppercase tracking-wide text-neutral-500";
+export const labelClass =
+  "block text-xs font-medium uppercase tracking-wide text-[var(--os-sidebar)]";
 
 export const buttonClass =
-  "rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-black disabled:cursor-not-allowed disabled:bg-neutral-300";
+  "rounded-md bg-[var(--os-accent)] px-3 py-2 text-sm font-medium text-[var(--os-bg)] hover:opacity-90 disabled:cursor-not-allowed disabled:bg-[var(--os-muted)] disabled:opacity-70";
 
 export const quietButtonClass =
-  "rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50";
-
+  "rounded-md border border-[var(--os-border)] bg-[var(--os-bg)] px-3 py-2 text-sm font-medium text-[var(--os-fg)] hover:border-[var(--os-accent)] hover:text-[var(--os-accent)]";
 export function FieldInput({
   def,
   value,
@@ -56,8 +56,8 @@ export function FieldInput({
 
   if (def.type === "bool") {
     return (
-      <label className="flex items-center gap-2 text-sm text-neutral-800">
-        <input type="checkbox" name={def.key} defaultChecked={value === true} className="h-4 w-4" />
+      <label className="flex items-center gap-2 text-sm text-[var(--os-fg)]">
+        <input type="checkbox" name={def.key} defaultChecked={value === true} className="h-4 w-4 accent-[var(--os-accent)]" />
         {def.label}
       </label>
     );
@@ -141,7 +141,7 @@ export function FieldInput({
       {def.label}
       {control}
       {def.hint ? (
-        <span className="mt-1 block text-[11px] normal-case tracking-normal text-neutral-400">
+        <span className="mt-1 block text-[11px] normal-case tracking-normal text-[var(--os-muted)]">
           {def.hint}
         </span>
       ) : null}
@@ -173,23 +173,23 @@ export function MultiSelect({
         <summary
           className={`${inputClass} mt-0 flex cursor-pointer list-none items-center justify-between gap-2`}
         >
-          <span className={`truncate ${selected.length === 0 ? "text-neutral-400" : ""}`}>{summary}</span>
-          <span className="text-neutral-400 group-open:rotate-180" aria-hidden>
+          <span className={`truncate ${selected.length === 0 ? "text-[var(--os-muted)]" : ""}`}>{summary}</span>
+          <span className="text-[var(--os-muted)] group-open:rotate-180" aria-hidden>
             ▾
           </span>
         </summary>
-        <div className="absolute z-10 mt-1 w-full rounded-md border border-black/10 bg-white p-2 shadow-lg">
+        <div className="absolute z-10 mt-1 w-full rounded-md border border-[var(--os-border)] bg-[var(--os-bg)] p-2 shadow-lg">
           {options.map((o) => (
             <label
               key={o.value}
-              className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm normal-case tracking-normal text-neutral-800 hover:bg-neutral-50"
+              className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm normal-case tracking-normal text-[var(--os-fg)] hover:bg-[var(--os-muted)]/20"
             >
               <input
                 type="checkbox"
                 name={name}
                 value={o.value}
                 defaultChecked={selected.includes(o.value)}
-                className="h-4 w-4"
+                className="h-4 w-4 accent-[var(--os-accent)]"
               />
               {o.label}
             </label>
@@ -221,11 +221,13 @@ export function CheckToggle({
       <input type="hidden" name="on" value={checked ? "0" : "1"} />
       <button
         type="submit"
-        className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-sm text-neutral-800 hover:bg-neutral-50"
+        className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-sm text-[var(--os-fg)] hover:bg-[var(--os-muted)]/20"
       >
         <span
           className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] ${
-            checked ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white"
+            checked
+              ? "border-[var(--os-accent)] bg-[var(--os-accent)] text-[var(--os-bg)]"
+              : "border-[var(--os-border)] bg-[var(--os-bg)]"
           }`}
           aria-hidden
         >
@@ -233,7 +235,7 @@ export function CheckToggle({
         </span>
         <span>{def.label}</span>
         {def.brandManagerOnly ? (
-          <span className="text-[11px] text-neutral-400">(Brand Manager or admin)</span>
+          <span className="text-[11px] text-[var(--os-muted)]">(Brand Manager or admin)</span>
         ) : null}
       </button>
     </form>
@@ -246,7 +248,7 @@ export function MissingList({ items }: { items: string[] }) {
   }
   return (
     <div>
-      <p className="text-sm font-medium text-neutral-700">Still needed before it can move on:</p>
+      <p className="text-sm font-medium text-[var(--os-fg)]">Still needed before it can move on:</p>
       <ul className="mt-1 list-disc pl-5 text-sm text-amber-800">
         {items.map((item) => (
           <li key={item}>{item}</li>
