@@ -36,12 +36,27 @@ const SINGLE = ORGANIC;
 
 const WEEKS = 12;
 
+// Money from closed deals (Deal Made on, not lost): brand price, agency fee
+// and the creator's take, computed per deal from creator_deals(). The agency
+// fee is shown up front with its rates (20% organic, 30% referral), so the
+// creator can check it (Jacob, 2026-12-09).
+export type MoneySplit = {
+  value: number;
+  fee: number;
+  take: number;
+  takePaid: number;
+  takeWaiting: number;
+  byRate: { pct: number; label: string; deals: number; fee: number }[];
+};
+
 export async function CreatorMetrics({
   supabase,
   clientIds,
+  split,
 }: {
   supabase: Supabase;
   clientIds: string[];
+  split: MoneySplit;
 }) {
   const { data } = await supabase.rpc("creator_deal_metrics");
   const ids = new Set(clientIds);
@@ -52,9 +67,6 @@ export async function CreatorMetrics({
   const deals = rows.filter((m) => m.closed_on && m.stage !== "lost");
   const count = (list: Metric[], type: Metric["lead_type"]) => list.filter((m) => m.lead_type === type).length;
   const value = (list: Metric[]) => list.reduce((s, m) => s + (m.deal_value ?? 0), 0);
-  const paid = deals.reduce((s, m) => s + Math.min(m.received, m.deal_value ?? m.received), 0);
-  const allTime = value(deals);
-  const waiting = Math.max(allTime - paid, 0);
   const open = deals.filter((m) => m.stage !== "paid").length;
   const lost = rows.filter((m) => m.stage === "lost").length;
   const notSetInquiries = count(rows, null);
@@ -122,31 +134,47 @@ export async function CreatorMetrics({
       </div>
 
       <section className="rounded-lg border border-[var(--os-border)] bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <h2 className="text-sm font-semibold text-[var(--os-fg)]">Money from closed deals</h2>
+        <p className="text-xs text-[var(--os-sidebar)]">
+          What brands pay, what the agency keeps, and what you take home. Lost deals aren&apos;t counted.
+        </p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-[var(--os-sidebar)]">Your take</p>
+            <p className="mt-1 text-3xl font-semibold tabular-nums text-[var(--os-fg)]">{money(split.take)}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-[var(--os-sidebar)]">Agency fee</p>
+            <p className="mt-1 text-3xl font-semibold tabular-nums text-[var(--os-fg)]">{money(split.fee)}</p>
+            <ul className="mt-1 text-xs text-[var(--os-sidebar)]">
+              {split.byRate.map((r) => (
+                <li key={r.pct}>
+                  {r.pct}% on {r.deals} {r.label} deal{r.deals === 1 ? "" : "s"}: {money(r.fee)}
+                </li>
+              ))}
+            </ul>
+          </div>
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-[var(--os-sidebar)]">All-time sponsorship value</p>
-            <p className="mt-1 text-3xl font-semibold tabular-nums text-[var(--os-fg)]">{money(allTime)}</p>
+            <p className="mt-1 text-3xl font-semibold tabular-nums text-[var(--os-fg)]">{money(split.value)}</p>
+            <p className="mt-1 text-xs text-[var(--os-sidebar)]">What brands agreed to pay, before the agency fee</p>
           </div>
-          <div className="min-w-64 flex-1 sm:max-w-md">
-            <div className="flex justify-between text-xs text-[var(--os-sidebar)]">
-              <span>
-                <span className="font-semibold text-[var(--os-fg)]">{money(paid)}</span> paid
-              </span>
-              <span>
-                <span className="font-semibold text-[var(--os-fg)]">{money(waiting)}</span> waiting to be paid
-              </span>
-            </div>
-            <div className="mt-1.5 flex h-3 gap-[2px] overflow-hidden rounded" role="img"
-              aria-label={`${money(paid)} paid, ${money(waiting)} waiting to be paid`}>
-              {allTime > 0 ? (
-                <>
-                  <div style={{ width: `${(paid / allTime) * 100}%`, background: SINGLE }} />
-                  <div className="flex-1 bg-[#d9d8de]" />
-                </>
-              ) : (
-                <div className="flex-1 bg-[#d9d8de]" />
-              )}
-            </div>
+        </div>
+        <div className="mt-4 max-w-xl">
+          <div className="flex justify-between text-xs text-[var(--os-sidebar)]">
+            <span>
+              Your take paid: <span className="font-semibold text-[var(--os-fg)]">{money(split.takePaid)}</span>
+            </span>
+            <span>
+              Waiting to be paid: <span className="font-semibold text-[var(--os-fg)]">{money(split.takeWaiting)}</span>
+            </span>
+          </div>
+          <div className="mt-1.5 flex h-3 gap-[2px] overflow-hidden rounded" role="img"
+            aria-label={`Your take: ${money(split.takePaid)} paid, ${money(split.takeWaiting)} waiting to be paid`}>
+            {split.take > 0 && split.takePaid > 0 ? (
+              <div style={{ width: `${(split.takePaid / split.take) * 100}%`, background: SINGLE }} />
+            ) : null}
+            <div className="flex-1 bg-[#d9d8de]" />
           </div>
         </div>
       </section>

@@ -9,7 +9,7 @@ import {
 import { todayAgencyDay } from "@/lib/link-schedule";
 import { ClientFilter } from "./client-filter";
 import { confirmArrival, saveFilming, saveRefilm } from "./creator-actions";
-import { CreatorMetrics } from "./creator-metrics";
+import { CreatorMetrics, type MoneySplit } from "./creator-metrics";
 import { buttonClass, fmtDay, inputClass, labelClass, money, quietButtonClass } from "./ui";
 
 // What a creator sees in Agency OS: their own dashboard and deal tracker. No
@@ -127,6 +127,39 @@ const dealName = (d: CreatorDeal) => d.brand_name || d.title;
 
 // --- Dashboard --------------------------------------------------------------
 
+// Closed deals → brand price, agency fee and the creator's take, with the fee
+// grouped by rate. Paid share of their take follows what the brand has paid.
+function moneySplit(deals: CreatorDeal[]): MoneySplit {
+  let value = 0, fee = 0, takePaid = 0;
+  const byRate = new Map<number, { deals: number; fee: number }>();
+  for (const d of deals) {
+    const v = d.deal_value ?? 0;
+    const f = d.agency_fee ?? 0;
+    value += v;
+    fee += f;
+    if (v > 0) {
+      takePaid += (Math.min(d.received, v) / v) * (v - f);
+      const pct = Math.round((f / v) * 100);
+      const row = byRate.get(pct) ?? { deals: 0, fee: 0 };
+      row.deals += 1;
+      row.fee += f;
+      byRate.set(pct, row);
+    }
+  }
+  const take = value - fee;
+  const label = (pct: number) => (pct === 20 ? "organic" : pct === 30 ? "referral" : "");
+  return {
+    value,
+    fee,
+    take,
+    takePaid,
+    takeWaiting: Math.max(take - takePaid, 0),
+    byRate: [...byRate.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([pct, r]) => ({ pct, label: label(pct), ...r })),
+  };
+}
+
 export async function CreatorDashboard({
   supabase,
   flash,
@@ -187,7 +220,7 @@ export async function CreatorDashboard({
           <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{flash.done}</p>
         ) : null}
 
-        <CreatorMetrics supabase={supabase} clientIds={shownClientIds} />
+        <CreatorMetrics supabase={supabase} clientIds={shownClientIds} split={moneySplit(deals)} />
 
 
         <section className="mt-6 rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] shadow-sm">

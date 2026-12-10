@@ -28,16 +28,18 @@ export default async function OsLayout({ children }: { children: React.ReactNode
 
   return (
     <div
-      className="min-h-full bg-[var(--os-bg)] text-[var(--os-fg)]"
+      className="h-screen overflow-hidden bg-[var(--os-bg)] text-[var(--os-fg)]"
       style={osTokens}
     >
-      <div className="flex min-h-screen">
+      <div className="flex h-full">
         <OsNav
           name={member.display_name}
           roleLabel={ROLE_LABELS[member.role] ?? member.role}
           items={navItems(member)}
         />
-        <div className="min-w-0 flex-1 bg-[var(--os-bg)]">{children}</div>
+        <div className="min-w-0 flex-1 overflow-y-auto bg-[var(--os-bg)]">
+          {children}
+        </div>
       </div>
     </div>
   );
