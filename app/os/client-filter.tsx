@@ -9,12 +9,12 @@ export function ClientFilter({
   clientSlug,
   basePath,
   extraParams,
-  allLabel = "All clients",
+  allLabel = "All channels",
 }: {
   clients: ClientOption[];
   clientSlug: string;
   basePath: string;
-  /** Query keys to keep when the client changes (e.g. mine=1). */
+  /** Query keys to keep when the channel filter changes (e.g. mine=1). */
   extraParams?: Record<string, string>;
   /** Text for the show-everything option. */
   allLabel?: string;
@@ -23,7 +23,7 @@ export function ClientFilter({
 
   return (
     <label className="flex items-center gap-2 text-sm text-[var(--os-sidebar)]">
-      <span className="sr-only">Client</span>
+      <span className="sr-only">Channel</span>
       <select
         value={clientSlug}
         onChange={(e) => {

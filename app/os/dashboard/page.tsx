@@ -10,8 +10,8 @@ import { ClientFilter } from "../client-filter";
 import { PeriodFilter } from "../period-filter";
 import { money } from "../ui";
 
-type ChannelRow = {
-  channel: string;
+type SourceRow = {
+  source: string;
   deals: number;
   open: number;
   paid: number;
@@ -22,7 +22,7 @@ type ChannelRow = {
   valuedDeals: number;
 };
 
-function channelKey(raw: string | null | undefined): string {
+function sourceKey(raw: string | null | undefined): string {
   const trimmed = (raw ?? "").trim();
   return trimmed || "Not set";
 }
@@ -73,13 +73,13 @@ export default async function DashboardPage({
     return true;
   });
 
-  const byChannel = new Map<string, ChannelRow>();
+  const bySource = new Map<string, SourceRow>();
   for (const d of scoped) {
-    const key = channelKey(d.channel);
+    const key = sourceKey(d.channel);
     const row =
-      byChannel.get(key) ??
+      bySource.get(key) ??
       ({
-        channel: key,
+        source: key,
         deals: 0,
         open: 0,
         paid: 0,
@@ -88,7 +88,7 @@ export default async function DashboardPage({
         outbound: 0,
         value: 0,
         valuedDeals: 0,
-      } satisfies ChannelRow);
+      } satisfies SourceRow);
     row.deals += 1;
     if (d.stage === "paid") row.paid += 1;
     else if (d.stage === "lost") row.lost += 1;
@@ -99,11 +99,11 @@ export default async function DashboardPage({
       row.value += Number(d.deal_value);
       row.valuedDeals += 1;
     }
-    byChannel.set(key, row);
+    bySource.set(key, row);
   }
 
-  const rows = [...byChannel.values()].sort(
-    (a, b) => b.deals - a.deals || a.channel.localeCompare(b.channel),
+  const rows = [...bySource.values()].sort(
+    (a, b) => b.deals - a.deals || a.source.localeCompare(b.source),
   );
 
   const totals = rows.reduce(
@@ -145,7 +145,7 @@ export default async function DashboardPage({
       <header className="border-b border-[var(--os-border)] px-6 py-4">
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--os-fg)]">Dashboard</h1>
         <p className="mt-0.5 text-sm text-[var(--os-sidebar)]">
-          Deal counts and value by outreach channel
+          Deal counts and value by outreach source
           {selectedClient ? ` for ${selectedClient.name}` : ""}
           {periodLabel ? ` · ${periodLabel}` : ""}.
         </p>
@@ -154,6 +154,7 @@ export default async function DashboardPage({
             clients={clientList.map((c) => ({ slug: c.slug, name: c.name }))}
             clientSlug={clientSlug}
             basePath="/os/dashboard"
+            allLabel="All channels"
             extraParams={period !== "all" ? { period } : undefined}
           />
           <PeriodFilter
@@ -181,9 +182,9 @@ export default async function DashboardPage({
 
         <section className="mt-6 overflow-hidden rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] shadow-sm">
           <div className="border-b border-[var(--os-border)] px-4 py-3">
-            <h2 className="text-sm font-semibold text-[var(--os-fg)]">By channel</h2>
+            <h2 className="text-sm font-semibold text-[var(--os-fg)]">By source</h2>
             <p className="mt-0.5 text-xs text-[var(--os-sidebar)]">
-              Channel is the outreach source on each deal (Email, IG DM, Upfluence…).
+              Source is where each deal came from (Email, IG DM, Upfluence…).
             </p>
           </div>
 
@@ -198,7 +199,7 @@ export default async function DashboardPage({
               <table className="min-w-full text-left text-sm">
                 <thead className="border-b border-[var(--os-border)] bg-[var(--os-muted)]/20 text-xs uppercase tracking-wide text-[var(--os-sidebar)]">
                   <tr>
-                    <th className="px-4 py-2.5 font-medium">Channel</th>
+                    <th className="px-4 py-2.5 font-medium">Source</th>
                     <th className="px-4 py-2.5 font-medium tabular-nums">Deals</th>
                     <th className="px-4 py-2.5 font-medium tabular-nums">Open</th>
                     <th className="px-4 py-2.5 font-medium tabular-nums">Paid</th>
@@ -210,10 +211,10 @@ export default async function DashboardPage({
                 </thead>
                 <tbody>
                   {rows.map((r) => (
-                    <tr key={r.channel} className="border-b border-[var(--os-border)]/40 last:border-0">
+                    <tr key={r.source} className="border-b border-[var(--os-border)]/40 last:border-0">
                       <td className="px-4 py-2.5 font-medium text-[var(--os-fg)]">
-                        {r.channel}
-                        {r.channel === "Not set" ? (
+                        {r.source}
+                        {r.source === "Not set" ? (
                           <span className="ml-2 text-xs font-normal text-[var(--os-muted)]">
                             missing on deal
                           </span>

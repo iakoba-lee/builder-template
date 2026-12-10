@@ -143,7 +143,8 @@ ok(deal.created_by === member["pc@x.com"], "created_by stamped");
 
 let res = await as("pc@x.com", () => one(`select move_deal($1, 'negotiating') r`, [deal.id]));
 ok(res.r.ok === false && res.r.missing.includes("Gmail thread link") && res.r.missing.includes("First reply sent")
-   && res.r.missing.includes("Deliverable requested"),
+   && res.r.missing.includes("Deliverable requested") && res.r.missing.includes("Source")
+   && !res.r.missing.includes("Channel"),
   "gate refuses with missing list: " + JSON.stringify(res.r.missing));
 ok((await one(`select count(*)::int n from stage_history where deal_id = $1`, [deal.id])).n === 0,
   "refused move writes no history");

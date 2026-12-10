@@ -176,7 +176,12 @@ export async function CreatorDashboard({
       <header className="border-b border-[var(--os-border)] px-6 py-4">
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--os-fg)]">Dashboard</h1>
         <p className="mt-0.5 text-sm text-[var(--os-sidebar)]">{clientName}: your deals, your next steps and your cut.</p>
-        <CreatorClientFilter clients={clients} selectedSlug={selectedSlug} basePath="/os/dashboard" />
+        <CreatorClientFilter
+          clients={clients}
+          selectedSlug={selectedSlug}
+          basePath="/os/dashboard"
+          allLabel="All channels"
+        />
       </header>
 
       <div className="flex-1 bg-[var(--os-muted)]/15 px-6 py-6">

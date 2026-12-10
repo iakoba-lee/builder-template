@@ -59,5 +59,5 @@ into a sprint they don't belong in. Pull from here when planning the next sprint
   to `DELIVERABLE_REQUEST_OPTIONS` in `lib/agency-os/stages.ts` when a brand asks for them. Jacob
   wants them later, not now (2026-12-09).
 - **Dashboard numbers, once there's real data.** "Deal value" currently adds up every deal,
-  including Lost ones. Channel is free text, so "Email" and "email" split into two rows; a fixed
-  channel dropdown would fix that. Revisit after the Iron Rod import (Jacob, 2026-12-09).
+  including Lost ones. Source (where a deal came from) is free text, so "Email" and "email" split into two rows; a
+  fixed source dropdown would fix that. Revisit after the Iron Rod import (Jacob, 2026-12-09).

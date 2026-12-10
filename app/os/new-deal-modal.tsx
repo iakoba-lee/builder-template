@@ -103,7 +103,7 @@ export function NewDealModal({ clients }: { clients: ClientOption[] }) {
             <input name="contact_email" type="email" className={inputClass} />
           </label>
           <label className={labelClass}>
-            Channel
+            Source
             <input name="channel" placeholder="Email, IG DM, Upfluence…" className={inputClass} />
           </label>
           <label className={labelClass}>

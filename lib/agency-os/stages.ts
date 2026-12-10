@@ -130,7 +130,9 @@ export const DEAL_STAGES: StageDef[] = [
       },
       { key: "contact_name", label: "Contact name", type: "text" },
       { key: "contact_email", label: "Contact email", type: "text" },
-      { key: "channel", label: "Channel", type: "text", hint: "Email, IG DM, Upfluence…" },
+      // Outreach source. Stored in deals.channel, but "channel" on screen means
+      // the creator's social media channel (AGENTS.md Learned Rule 8).
+      { key: "channel", label: "Source", type: "text", hint: "Email, IG DM, Upfluence…" },
       { key: "gmail_thread_url", label: "Gmail thread link", type: "url" },
       {
         key: "deliverable_requested",

@@ -129,3 +129,7 @@ about this repo. A rule is worth writing only if it would change what a future s
    and push only what it lists. Re-check both URLs right after. Never edit a migration that's
    already applied; add a new one. Jacob: "make sure that the live site doesn't ever go down." In
    Sprint 6, 0015 reached production from a Cursor session without these checks.
+8. [UX] Always say "channel" for a creator's social media channel (the clients: Custom
+   Adventurist, Ben Kimball AI…) and "source" for where a deal came from (Email, IG DM,
+   Upfluence…). The database column for source is still `deals.channel`; never show that name
+   on screen. Jacob: "channel refers to the social media channel."
