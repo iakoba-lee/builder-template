@@ -35,6 +35,10 @@ const arg = (name) => {
 const BOARD = arg("board");
 const FILE = arg("file");
 const COMMIT = args.includes("--commit");
+// Smaller imports: --only-confirmed keeps deals from Deal Made on (no leads,
+// no Lost); --limit N stops after N deals.
+const ONLY_CONFIRMED = args.includes("--only-confirmed");
+const LIMIT = arg("limit") ? Number(arg("limit")) : Infinity;
 if (!BOARD || !FILE) {
   console.error('Usage: node scripts/import-notion-board.mjs --board kimball_ai --file "<export>_all.csv" [--commit]');
   process.exit(1);
@@ -157,6 +161,10 @@ function requestedKeys(deliverables, length) {
     if (/tiktok/.test(t)) keys.add("short_tiktok");
     if (/youtube|\byt\b|shorts?/.test(t) && !/instagram|reel|tiktok/.test(t)) keys.add("short_youtube");
   }
+  // Jacob 2026-12-09: Instagram on its own is always a short on Instagram.
+  // YouTube needs the Length column (Short Form / Long Form / Midroll); with
+  // no length it stays unmapped and is listed in the report.
+  if (/instagram/.test(t) && !keys.has("cross_posted_short")) keys.add("short_instagram");
   if (/usage/.test(t)) keys.add("usage_rights");
   for (const d of [7, 30, 60, 365]) if (new RegExp(`\\b${d}[- ]?day`).test(t)) keys.add(`ad_code_${d}`);
   return [...keys];
@@ -206,6 +214,9 @@ for (const row of rows) {
   const target = rule.to;
   const dealStage = DEAL_STAGE_KEYS[target] ?? "in_production";
   const deliverableStage = DELIVERABLE_STAGE_KEYS[target] ?? null;
+
+  if (ONLY_CONFIRMED && ["new_contact", "negotiating", "lost"].includes(dealStage)) continue;
+  if (plans.length >= LIMIT) break;
 
   const ref = externalRef(row);
   if (seenRefs.has(ref)) { problems.duplicateRefs.push({ name, other: seenRefs.get(ref) }); continue; }
@@ -321,7 +332,7 @@ const reportBase = join(reportDir, `${BOARD}-${COMMIT ? "commit" : "dry-run"}-${
 const lines = [
   `# ${BOARD} import ${COMMIT ? "(commit)" : "(dry run: nothing written)"}`,
   "",
-  `Source: ${FILE.split("/").pop()} · client: ${clientSlug} · ${rows.length} rows read, ${plans.length} deals planned`,
+  `Source: ${FILE.split("/").pop()} · client: ${clientSlug} · ${rows.length} rows read, ${plans.length} deals planned${ONLY_CONFIRMED ? " (confirmed deals only)" : ""}${Number.isFinite(LIMIT) ? ` (limit ${LIMIT})` : ""}`,
   "",
   "## Deals by new stage",
   ...[...byTarget.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `- ${k}: ${v}`),
