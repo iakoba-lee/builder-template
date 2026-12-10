@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireTeamMember } from "@/lib/data";
+import { requirePage } from "@/lib/agency-os/access";
 
 export type ProfileActionResult =
   | { ok: true; pendingConfirmation?: boolean; message?: string }
   | { error: string };
 
 export async function updateDisplayName(displayName: string): Promise<ProfileActionResult> {
-  const { supabase, member } = await requireTeamMember();
+  const { supabase, member } = await requirePage("settings");
   if (!member.id) {
     return { error: "No team profile found for this account." };
   }
@@ -30,7 +30,7 @@ export async function updateDisplayName(displayName: string): Promise<ProfileAct
 }
 
 export async function updateEmail(email: string): Promise<ProfileActionResult> {
-  const { supabase, user } = await requireTeamMember();
+  const { supabase, user } = await requirePage("settings");
   const cleaned = email.trim().toLowerCase();
   if (!cleaned) {
     return { error: "Email is required." };

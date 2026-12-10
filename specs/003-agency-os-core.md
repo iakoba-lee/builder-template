@@ -93,6 +93,37 @@ edited.
 - **The included revision rounds apply per deliverable.** A deal with "2 included rounds" gives
   each video 2 rounds. (Confirmed 2026-12-09.)
 
+## Creator accounts and page access (added 2026-12-09)
+
+Creator logins moved into Sprint 6 at Jacob's request. They were listed as Sprint 7 below.
+
+- **A creator** is a team member with role Creator, assigned to their own client.
+- **What they see:** their **Dashboard** and **Deal tracker**, with no client dropdown. Only
+  confirmed deals appear, from Deal Made onwards. Money shows their cut first, next to the deal
+  value and the agency fee. They can't see brand contacts, notes, history, other team members
+  or other clients.
+- **What they can do:** their own steps, from a **Your turn** list on their dashboard:
+  - confirm the product arrived
+  - fill in filming (planned date, footage link, film date) and send it to editing
+  - add re-film footage and send it to the editor.
+
+  Clicking a card does nothing yet. A creator deal page is a later step.
+- **How it's enforced (migration 0016):** creators get no direct access to the deal tables.
+  Their pages read through `creator_deals()` and `creator_deliverables()`. Their steps go
+  through the `creator_*` functions and two moves in `move_deliverable()`. `npm run test:db`
+  checks each of these.
+- **Page access** is one table in `lib/agency-os/access.ts`. It drives both the menu and a check
+  at the top of every page and action. Editors are provisional until their view is designed.
+
+| Page | Admin | Brand Mgr, Coordinator, Editing Mgr, Posting | Editor | Creator |
+| --- | --- | --- | --- | --- |
+| Dashboard | ✓ | ✓ | — | ✓ (own) |
+| Deal tracker | ✓ | ✓ | ✓ | ✓ (own) |
+| Deal page | ✓ | ✓ | ✓ | — |
+| New deal | ✓ | ✓ | — | — |
+| Users | ✓ | — | — | — |
+| Settings | ✓ | ✓ | ✓ | ✓ |
+
 ## Rules every stage follows
 
 These come from the stage definitions doc.
@@ -299,7 +330,7 @@ Import comes first, because importing every deal is the top priority in the plan
   "shipment notice to creator" are in-app badges only for now.
 - REST API, API keys, MCP server, webhooks. This includes the Grokbot link and deal management
   item in `BACKLOG.md`.
-- Editor and creator logins, the creator dashboard, the editor queue.
+- Editor logins and the editor queue. (Creator logins moved into Sprint 6; see above.)
 - Google sign-in.
 - Payout runs. Only the `payout_pending` flag is set.
 - The admin portal dashboards and the timing and revision reports. The data for them is stored

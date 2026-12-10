@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { requireTeamMember } from "@/lib/data";
+import { requirePage } from "@/lib/agency-os/access";
 import { ROLE_LABELS } from "@/lib/agency-os/stages";
 
 const ROLE_ORDER = Object.keys(ROLE_LABELS);
@@ -22,8 +21,7 @@ function compareName(a: string, b: string): number {
 }
 
 export default async function OsTeamPage() {
-  const { supabase, member } = await requireTeamMember();
-  if (!member.isAdmin) redirect("/os");
+  const { supabase } = await requirePage("users");
 
   const { data } = await supabase
     .from("team_members")

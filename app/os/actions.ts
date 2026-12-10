@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireTeamMember } from "@/lib/data";
+import { requirePage } from "@/lib/agency-os/access";
 import {
   ALL_DEAL_FIELDS,
   ALL_DELIVERABLE_FIELDS,
@@ -96,7 +97,7 @@ async function findOrCreateOrganization(supabase: Supabase, name: string) {
 // --- Deals ------------------------------------------------------------------
 
 export async function createDeal(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("new_deal");
   const clientId = str(formData, "client_id");
   const title = str(formData, "title");
   const brandName = str(formData, "brand_name");
@@ -148,7 +149,7 @@ export async function createDeal(formData: FormData) {
 }
 
 export async function updateDeal(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const values = parseFields(formData, ALL_DEAL_FIELDS);
 
@@ -223,7 +224,7 @@ export async function updateDeal(formData: FormData) {
 }
 
 export async function toggleCheck(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const deliverableId = str(formData, "deliverable_id") || null;
   const key = str(formData, "key");
@@ -249,7 +250,7 @@ export async function toggleCheck(formData: FormData) {
 type MoveResult = { ok: boolean; missing: string[] };
 
 export async function moveDeal(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const { data, error } = await supabase.rpc("move_deal", {
     p_deal_id: dealId,
@@ -271,7 +272,7 @@ export async function moveDeal(formData: FormData) {
 // --- Deliverables -----------------------------------------------------------
 
 export async function addDeliverable(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const { error } = await supabase.from("deliverables").insert({
     deal_id: dealId,
@@ -283,7 +284,7 @@ export async function addDeliverable(formData: FormData) {
 }
 
 export async function deleteDeliverable(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const { error } = await supabase
     .from("deliverables")
@@ -294,7 +295,7 @@ export async function deleteDeliverable(formData: FormData) {
 }
 
 export async function updateDeliverable(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const deliverableId = str(formData, "deliverable_id");
   const values = parseFields(formData, [
@@ -310,7 +311,7 @@ export async function updateDeliverable(formData: FormData) {
 }
 
 export async function moveDeliverable(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const deliverableId = str(formData, "deliverable_id");
   const items = str(formData, "items")
@@ -336,7 +337,7 @@ export async function moveDeliverable(formData: FormData) {
 }
 
 export async function upsertPost(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const deliverableId = str(formData, "deliverable_id");
   const { error } = await supabase.from("deliverable_posts").upsert(
@@ -357,7 +358,7 @@ export async function upsertPost(formData: FormData) {
 // --- Revision rounds --------------------------------------------------------
 
 export async function updateRound(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const deliverableId = str(formData, "deliverable_id");
   const values: Record<string, unknown> = {};
@@ -379,7 +380,7 @@ export async function updateRound(formData: FormData) {
 }
 
 export async function toggleRevisionItem(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const deliverableId = str(formData, "deliverable_id");
   const { error } = await supabase
@@ -393,7 +394,7 @@ export async function toggleRevisionItem(formData: FormData) {
 // --- Money ------------------------------------------------------------------
 
 export async function addInvoice(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const amount = Number(str(formData, "amount"));
   if (!Number.isFinite(amount) || amount < 0) fail(dealId, "Invoice amount is required.", "money");
@@ -412,7 +413,7 @@ export async function addInvoice(formData: FormData) {
 }
 
 export async function addPayment(formData: FormData) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const dealId = str(formData, "deal_id");
   const amount = Number(str(formData, "amount"));
   if (!Number.isFinite(amount) || amount <= 0) fail(dealId, "Payment amount is required.", "money");

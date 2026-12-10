@@ -1,4 +1,5 @@
-import { requireTeamMember } from "@/lib/data";
+import { isCreator, requirePage } from "@/lib/agency-os/access";
+import { CreatorDashboard } from "../creator-views";
 import { isArchived } from "@/lib/agency-os/stages";
 import {
   agencyDay,
@@ -29,10 +30,13 @@ function channelKey(raw: string | null | undefined): string {
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ client?: string; period?: string }>;
+  searchParams: Promise<{ client?: string; period?: string; error?: string; missing?: string; done?: string }>;
 }) {
-  const { supabase, member } = await requireTeamMember();
-  const { client: clientSlug = "", period: periodRaw } = await searchParams;
+  const { supabase, member } = await requirePage("dashboard");
+  const { client: clientSlug = "", period: periodRaw, error, missing, done } = await searchParams;
+  if (isCreator(member)) {
+    return <CreatorDashboard supabase={supabase} flash={{ error, missing, done }} />;
+  }
   const period = parseAgencyPeriod(periodRaw);
   // deals.created_at: when the deal was entered. Prefer creation over stage-move
   // history — every deal has it, and Open/Paid/Lost still use current stage.

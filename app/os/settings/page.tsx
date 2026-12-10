@@ -1,9 +1,9 @@
-import { requireTeamMember } from "@/lib/data";
+import { requirePage } from "@/lib/agency-os/access";
 import { ROLE_LABELS } from "@/lib/agency-os/stages";
 import { ProfileForm } from "./profile-form";
 
 export default async function OsSettingsPage() {
-  const { user, member } = await requireTeamMember();
+  const { user, member } = await requirePage("settings");
   const accountTypeLabel = ROLE_LABELS[member.role] ?? member.role;
 
   return (

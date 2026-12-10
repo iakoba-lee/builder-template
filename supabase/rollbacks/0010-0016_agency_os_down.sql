@@ -1,4 +1,4 @@
--- Undo migrations 0010–0013 (Agency OS) and put the database back the way the
+-- Undo migrations 0010–0016 (Agency OS) and put the database back the way the
 -- link page had it. Runs in one transaction: it all applies or none of it.
 --
 -- WARNING: this deletes every Agency OS row (deals, history, invoices, ...).
@@ -6,9 +6,18 @@
 -- tracker. `npm run test:db` checks that the link page works after it runs.
 --
 -- After running it, clear the migration history so a later push re-applies:
---   npx supabase migration repair --status reverted 0010 0011 0012 0013 --remote=<project-ref>
+--   npx supabase migration repair --status reverted 0010 0011 0012 0013 0014 0015 0016 --remote=<project-ref>
 
 begin;
+
+-- 0015: the email-sync trigger lives on Supabase's auth.users. Drop it first,
+-- or every later email change would fail on the missing team_members table.
+do $$
+begin
+  if to_regclass('auth.users') is not null then
+    drop trigger if exists on_auth_user_email_changed on auth.users;
+  end if;
+end $$;
 
 -- The public link page goes back to reading every client.
 drop policy if exists "Public can read clients with a link page" on clients;
@@ -23,6 +32,15 @@ drop table if exists
   cascade;
 
 drop function if exists
+  creator_set_refilm_footage(uuid, text),
+  creator_update_filming(uuid, date, text, date),
+  creator_confirm_arrival(uuid, date),
+  creator_deliverables(),
+  creator_deals(),
+  creator_client_ids(),
+  is_staff(),
+  sync_team_member_email(),
+  update_own_display_name(text),
   move_deal(uuid, text, text, date, uuid, text, boolean),
   move_deliverable(uuid, text, text, date, uuid, text[], boolean),
   start_new_deliverable(),

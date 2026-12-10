@@ -1,4 +1,5 @@
 import { requireTeamMember } from "@/lib/data";
+import { navItems } from "@/lib/agency-os/access";
 import { ROLE_LABELS } from "@/lib/agency-os/stages";
 import { OsNav } from "./os-nav";
 
@@ -21,7 +22,7 @@ export default async function OsLayout({ children }: { children: React.ReactNode
         <OsNav
           name={member.display_name}
           roleLabel={ROLE_LABELS[member.role] ?? member.role}
-          isAdmin={member.isAdmin}
+          items={navItems(member)}
         />
         <div className="min-w-0 flex-1 bg-white">{children}</div>
       </div>

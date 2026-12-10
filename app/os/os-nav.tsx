@@ -4,24 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutOfOs } from "./sign-out";
 
-const baseItems = [
-  { href: "/os/dashboard", label: "Dashboard" },
-  { href: "/os", label: "Deal tracker" },
-];
-
 export function OsNav({
   name,
   roleLabel,
-  isAdmin,
+  items,
 }: {
   name: string;
   roleLabel: string;
-  isAdmin: boolean;
+  // From the page-access table (lib/agency-os/access.ts).
+  items: { href: string; label: string }[];
 }) {
   const pathname = usePathname();
-  const items = isAdmin
-    ? [...baseItems, { href: "/os/team", label: "Users" }]
-    : baseItems;
   const isActive = (href: string) => {
     if (href === "/os") {
       return pathname === "/os" || pathname.startsWith("/os/deals/");

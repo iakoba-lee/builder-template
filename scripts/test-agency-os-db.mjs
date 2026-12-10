@@ -362,11 +362,81 @@ ok((await one(`select stage from deliverables where id = $1`, [late.id])).stage 
 const due = await one(`select next_due_on - agency_today() as diff from deliverables where id = $1`, [late.id]);
 ok(due.diff === 3, "no post deadline: Scripted due in 3 days");
 
+// --- Creator accounts (0016) --------------------------------------------------
+console.log("\nCreators");
+await db.exec(`
+  insert into team_members (email, display_name, role) values
+    ('cr@x.com', 'Creator CA', 'creator'), ('cr2@x.com', 'Creator KAI', 'creator');
+  insert into team_member_clients select tm.id, c.id from team_members tm, clients c
+    where (tm.email = 'cr@x.com' and c.slug = 'customadventurist')
+       or (tm.email = 'cr2@x.com' and c.slug = 'kimballai');
+`);
+const lead = await as("pc@x.com", () => one(`insert into deals (client_id, title) values ($1, 'CA: Early lead') returning id`, [ids.customadventurist]));
+
+for (const [table, label] of [["deals", "deals"], ["contacts", "brand contacts"], ["organizations", "brands"],
+  ["invoices", "invoices"], ["stage_history", "history"], ["deal_changes", "change log"], ["client_deal_settings", "client settings"]]) {
+  const rows = await as("cr@x.com", () => q(`select 1 from ${table}`));
+  ok(rows.length === 0, `creator can't read ${label} directly`);
+}
+const crTeam = await as("cr@x.com", () => q(`select email from team_members`));
+ok(crTeam.length === 1 && crTeam[0].email === "cr@x.com", "creator sees only their own team row (no team emails)");
+ok((await as("pc@x.com", () => q(`select 1 from organizations`))).length > 0, "staff still read brands");
+
+const crDeals = await as("cr@x.com", () => q(`select id, stage, deal_value, agency_fee, creator_cut from creator_deals()`));
+const crIds = crDeals.map((r) => r.id);
+ok(crIds.includes(deal.id) && crIds.includes(d2.id), "creator_deals lists their confirmed deals");
+ok(!crIds.includes(lead.id), "creator_deals hides leads before Deal Made");
+const paidRow = crDeals.find((r) => r.id === deal.id);
+ok(Number(paidRow.agency_fee) === 600 && Number(paidRow.creator_cut) === 2400, "creator sees their cut and the agency fee");
+ok((await as("cr2@x.com", () => q(`select 1 from creator_deals()`))).length === 0, "another client's creator sees none of it");
+ok((await as("pc@x.com", () => q(`select 1 from creator_deals()`))).length === 0, "creator_deals is empty for staff");
+
+// Filming hand-off: Ready to be Filmed → Sent to Editing, by the creator.
+await as("admin@x.com", () => q(`select move_deliverable($1, 'ready_to_film', 'test setup', null, null, null, true)`, [late.id]));
+const crDlv = await as("cr@x.com", () => q(`select id, stage, missing from creator_deliverables() where id = $1`, [late.id]));
+ok(crDlv.length === 1 && crDlv[0].missing.includes("Footage drive link"), "creator sees what their step still needs");
+res = await as("cr@x.com", () => one(`select move_deliverable($1, 'sent_to_editing') r`, [late.id]));
+ok(res.r.ok === false, "creator's move is still gated");
+await as("cr@x.com", () => q(`select creator_update_filming($1, current_date, 'https://drive/f', current_date)`, [late.id]));
+res = await as("cr@x.com", () => one(`select move_deliverable($1, 'sent_to_editing') r`, [late.id]));
+ok(res.r.ok === true, "creator moves their own video to editing once filmed");
+ok((await one(`select moved_by from stage_history where deliverable_id = $1 order by id desc limit 1`, [late.id])).moved_by
+  === (await one(`select id from team_members where email = 'cr@x.com'`)).id, "creator's move logged under their name");
+ok((await throws(() => as("cr@x.com", () => q(`select move_deliverable($1, 'editor_assigned')`, [late.id])))) !== null,
+  "creator can't move editing stages");
+ok((await throws(() => as("cr@x.com", () => q(`select creator_update_filming($1, current_date, 'x', current_date)`, [late.id])))) !== null,
+  "creator can't edit filming once it's handed off");
+ok((await throws(() => as("cr@x.com", () => q(`select move_deal($1, 'lost', 'x', null, null, 'other')`, [d2.id])))) !== null,
+  "creator can't move deals");
+const crUpd = await as("cr@x.com", async () => (await cur.exec(inline(`update deals set title = 'hacked' where id = $1`, [d2.id])))[0]);
+ok(crUpd.affectedRows === 0, "creator can't edit deals directly");
+ok((await throws(() => as("cr2@x.com", () => q(`select creator_update_filming($1, current_date, 'x', current_date)`, [late.id])))) !== null,
+  "another client's creator can't touch the video");
+
+// Re-film hand-off.
+await as("admin@x.com", () => q(`select move_deliverable($1, 'sent_to_brand', 'test setup', null, null, null, true)`, [late.id]));
+await as("admin@x.com", () => q(`select move_deliverable($1, 'revision_refilm', 'test setup', null, null, array['Reshoot intro'], true)`, [late.id]));
+const crRound = await as("cr@x.com", () => one(`select current_round_notes from creator_deliverables() where id = $1`, [late.id]));
+ok(crRound.current_round_notes?.[0] === "Reshoot intro", "creator sees the brand's re-film notes");
+await as("cr@x.com", () => q(`select creator_set_refilm_footage($1, 'https://drive/new')`, [late.id]));
+res = await as("cr@x.com", () => one(`select move_deliverable($1, 'revision_edit') r`, [late.id]));
+ok(res.r.ok === true, "creator hands re-filmed footage to the editor");
+
+// Product arrival.
+const ship = await as("pc@x.com", () => one(`insert into deals (client_id, title) values ($1, 'CA: Gadget 2') returning id`, [ids.customadventurist]));
+await db.query(`update deals set physical_product = true where id = $1`, [ship.id]);
+for (const st of ["negotiating", "deal_made", "awaiting_shipment"]) {
+  await as("admin@x.com", () => q(`select move_deal($1, $2, 'test setup', null, null, null, true)`, [ship.id, st]));
+}
+await as("cr@x.com", () => q(`select creator_confirm_arrival($1, current_date)`, [ship.id]));
+ok((await one(`select product_arrived_on from deals where id = $1`, [ship.id])).product_arrived_on !== null,
+  "creator confirms the product arrived");
+
 // --- Rollback ---------------------------------------------------------------
 // The undo script must leave the public link page working.
 console.log("\nRollback");
 const before = await as(null, () => q(`select count(*)::int n from links where client_id = $1`, [ids.customadventurist]));
-await db.exec(readFileSync(join(MIG, "..", "rollbacks", "0010-0013_agency_os_down.sql"), "utf8"));
+await db.exec(readFileSync(join(MIG, "..", "rollbacks", "0010-0016_agency_os_down.sql"), "utf8"));
 const after = await as(null, () => q(`select count(*)::int n from links where client_id = $1`, [ids.customadventurist]));
 ok(before[0].n > 0 && after[0].n === before[0].n, "after rollback, the public page still reads its links");
 const pub = await as(null, () => q(`select slug from clients`));

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireTeamMember } from "@/lib/data";
+import { requirePage } from "@/lib/agency-os/access";
 import {
   DEAL_STAGES,
   DELIVERABLE_TYPES,
@@ -54,7 +54,7 @@ export default async function DealPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; missing?: string; for?: string; moved?: string; saved?: string }>;
 }) {
-  const { supabase } = await requireTeamMember();
+  const { supabase } = await requirePage("deal");
   const { id } = await params;
   const flash = await searchParams;
   const today = todayAgencyDay();

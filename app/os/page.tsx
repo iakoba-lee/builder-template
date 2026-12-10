@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireTeamMember } from "@/lib/data";
+import { canSee, isCreator, requirePage } from "@/lib/agency-os/access";
+import { CreatorBoard } from "./creator-views";
 import { BOARD_COLUMNS, ROLE_LABELS, isArchived, stageLabel } from "@/lib/agency-os/stages";
 import { todayAgencyDay } from "@/lib/link-schedule";
 import { BoardFilters } from "./board-filters";
@@ -31,8 +32,12 @@ export default async function DealsBoard({
 }: {
   searchParams: Promise<{ client?: string; mine?: string; new?: string; error?: string }>;
 }) {
-  const { supabase, member } = await requireTeamMember();
+  const { supabase, member } = await requirePage("tracker");
+  if (isCreator(member)) {
+    return <CreatorBoard supabase={supabase} />;
+  }
   const { client: clientSlug = "", mine = "" } = await searchParams;
+  const mayCreate = canSee("new_deal", member);
   const today = todayAgencyDay();
 
   const [{ data: clients }, { data: assigned }, { data: members }, { data: deals }, { data: deliverables }] =
@@ -138,7 +143,7 @@ export default async function DealsBoard({
           clients={clientList.map((c) => ({ slug: c.slug, name: c.name }))}
           clientSlug={clientSlug}
           mine={!!mine}
-          newDealHref={newDealHref({ client: clientSlug, mine })}
+          newDealHref={mayCreate ? newDealHref({ client: clientSlug, mine }) : null}
         />
       </header>
 
@@ -203,7 +208,7 @@ export default async function DealsBoard({
       </div>
 
       <Suspense fallback={null}>
-        <NewDealModal clients={newDealClients} />
+        {mayCreate ? <NewDealModal clients={newDealClients} /> : null}
       </Suspense>
     </main>
   );
