@@ -33,15 +33,15 @@ export function money(value: number | string | null | undefined): string {
 }
 
 export const inputClass =
-  "mt-1 w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm normal-case tracking-normal text-neutral-900 focus:border-[#2f6bff] focus:outline-none";
+  "mt-1 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm normal-case tracking-normal text-neutral-900 focus:border-neutral-900 focus:outline-none";
 
 export const labelClass = "block text-xs font-medium uppercase tracking-wide text-neutral-500";
 
 export const buttonClass =
-  "rounded-lg bg-[#2f6bff] px-3 py-2 text-sm font-semibold text-white hover:bg-[#2457d6] disabled:cursor-not-allowed disabled:bg-neutral-300";
+  "rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-black disabled:cursor-not-allowed disabled:bg-neutral-300";
 
 export const quietButtonClass =
-  "rounded-lg border border-black/10 bg-white px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50";
+  "rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50";
 
 export function FieldInput({
   def,
@@ -225,7 +225,7 @@ export function CheckToggle({
       >
         <span
           className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] ${
-            checked ? "border-[#2f6bff] bg-[#2f6bff] text-white" : "border-neutral-300 bg-white"
+            checked ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white"
           }`}
           aria-hidden
         >

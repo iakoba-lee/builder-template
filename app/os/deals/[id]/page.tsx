@@ -147,7 +147,7 @@ export default async function DealPage({
   return (
     <main className="max-w-5xl px-8 py-8">
       <Link href="/os" className="text-sm text-neutral-500 hover:text-neutral-800">
-        ← Board
+        ← Deal tracker
       </Link>
 
       {/* Header ----------------------------------------------------------- */}

@@ -115,6 +115,53 @@ export function agencyDaysBetween(start: string, end: string): string[] {
   return days;
 }
 
+/** Sunday of the agency calendar week that contains `day` (YYYY-MM-DD). */
+export function startOfAgencyWeek(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  const dow = new Date(Date.UTC(year, month - 1, date)).getUTCDay(); // 0 = Sun
+  return shiftAgencyDay(day, -dow);
+}
+
+/** First day of the agency calendar month that contains `day`. */
+export function startOfAgencyMonth(day: string): string {
+  return `${day.slice(0, 8)}01`;
+}
+
+/** First day of the agency calendar quarter that contains `day`. */
+export function startOfAgencyQuarter(day: string): string {
+  const [year, month] = day.split("-").map(Number);
+  const quarterStartMonth = Math.floor((month - 1) / 3) * 3 + 1;
+  return `${year}-${String(quarterStartMonth).padStart(2, "0")}-01`;
+}
+
+/** First day of the agency calendar year that contains `day`. */
+export function startOfAgencyYear(day: string): string {
+  return `${day.slice(0, 4)}-01-01`;
+}
+
+export type AgencyPeriod = "all" | "week" | "month" | "quarter" | "year";
+
+/** Parse a `?period=` query value into a named AgencyPeriod; unknown → all. */
+export function parseAgencyPeriod(raw: string | undefined): AgencyPeriod {
+  if (raw === "week" || raw === "month" || raw === "quarter" || raw === "year") {
+    return raw;
+  }
+  return "all";
+}
+
+/** Inclusive start day for a named period in America/Denver; null = all time. */
+export function agencyPeriodStartDay(
+  period: AgencyPeriod,
+  now = new Date(),
+): string | null {
+  if (period === "all") return null;
+  const today = todayAgencyDay(now);
+  if (period === "week") return startOfAgencyWeek(today);
+  if (period === "month") return startOfAgencyMonth(today);
+  if (period === "quarter") return startOfAgencyQuarter(today);
+  return startOfAgencyYear(today);
+}
+
 function endOfAgencyDay(isoDate: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
   const [year, month, day] = isoDate.split("-").map(Number);

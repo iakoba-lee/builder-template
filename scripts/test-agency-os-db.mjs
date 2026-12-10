@@ -104,6 +104,19 @@ await db.exec(`
 `);
 const member = Object.fromEntries((await q(`select email, id from team_members`)).map((r) => [r.email, r.id]));
 
+// --- Own profile ------------------------------------------------------------
+console.log("\nProfile");
+await as("pc@x.com", () => q(`select update_own_display_name('PC Updated')`));
+ok((await one(`select display_name from team_members where email = 'pc@x.com'`)).display_name === "PC Updated",
+  "member can update own display name");
+ok((await throws(() => as("pc@x.com", () => q(`select update_own_display_name('  ')`)))) !== null,
+  "blank display name rejected");
+const roleHack = await as("pc@x.com", () =>
+  q(`update team_members set role = 'admin' where email = 'pc@x.com' returning role`));
+ok(roleHack.length === 0, "non-admin can't change own role via table update");
+ok((await throws(() => as(null, () => q(`select update_own_display_name('Nope')`)))) !== null,
+  "anon can't call update_own_display_name");
+
 // --- Public link pages ------------------------------------------------------
 const publicClients = await as(null, () => q(`select slug from clients`));
 ok(publicClients.length === 1 && publicClients[0].slug === "customadventurist",

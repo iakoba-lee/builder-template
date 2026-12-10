@@ -4,18 +4,30 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutOfOs } from "./sign-out";
 
-const items = [
-  { href: "/os", label: "Board" },
-  { href: "/os/deals/new", label: "New deal" },
-  { href: "/os/account", label: "Account" },
+const baseItems = [
+  { href: "/os/dashboard", label: "Dashboard" },
+  { href: "/os", label: "Deal tracker" },
 ];
 
-export function OsNav({ name, roleLabel }: { name: string; roleLabel: string }) {
+export function OsNav({
+  name,
+  roleLabel,
+  isAdmin,
+}: {
+  name: string;
+  roleLabel: string;
+  isAdmin: boolean;
+}) {
   const pathname = usePathname();
-  const isActive = (href: string) =>
-    href === "/os"
-      ? pathname === "/os" || (pathname.startsWith("/os/deals/") && pathname !== "/os/deals/new")
-      : pathname.startsWith(href);
+  const items = isAdmin
+    ? [...baseItems, { href: "/os/team", label: "Users" }]
+    : baseItems;
+  const isActive = (href: string) => {
+    if (href === "/os") {
+      return pathname === "/os" || pathname.startsWith("/os/deals/");
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
     <aside className="flex w-56 shrink-0 flex-col bg-[#111] px-4 py-5 text-white">
@@ -43,7 +55,17 @@ export function OsNav({ name, roleLabel }: { name: string; roleLabel: string }) 
       <div className="mt-auto border-t border-white/10 px-2 pt-4">
         <p className="truncate text-sm font-medium">{name}</p>
         <p className="truncate text-xs text-white/50">{roleLabel}</p>
-        <form action={signOutOfOs} className="mt-3">
+        <Link
+          href="/os/settings"
+          className={`mt-3 block text-xs transition-colors ${
+            isActive("/os/settings")
+              ? "font-medium text-white"
+              : "text-white/60 hover:text-white"
+          }`}
+        >
+          Settings
+        </Link>
+        <form action={signOutOfOs} className="mt-2">
           <button type="submit" className="text-xs text-white/60 hover:text-white">
             Log out
           </button>

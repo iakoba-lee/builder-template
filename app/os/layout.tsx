@@ -16,13 +16,14 @@ export default async function OsLayout({ children }: { children: React.ReactNode
   const { member } = await requireTeamMember();
 
   return (
-    <div className="min-h-full bg-[#f3f4f6] text-[#171717]">
+    <div className="min-h-full bg-white text-neutral-900">
       <div className="flex min-h-screen">
         <OsNav
           name={member.display_name}
           roleLabel={ROLE_LABELS[member.role] ?? member.role}
+          isAdmin={member.isAdmin}
         />
-        <div className="min-w-0 flex-1">{children}</div>
+        <div className="min-w-0 flex-1 bg-white">{children}</div>
       </div>
     </div>
   );
