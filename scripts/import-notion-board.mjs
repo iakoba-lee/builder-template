@@ -411,6 +411,12 @@ for (const p of plans) {
     const existing = await must(db.from("deals").select("id, contact_id").eq("external_ref", p.deal.external_ref).maybeSingle(), "find deal");
 
     let contactId = existing?.contact_id ?? null;
+    // Reuse a contact with the same email (also picks up contacts left by an
+    // earlier run that failed before the deal was written).
+    if (!contactId && p.contact.email) {
+      const found = await must(db.from("contacts").select("id").ilike("email", p.contact.email).limit(1), "find contact");
+      contactId = found[0]?.id ?? null;
+    }
     if (!contactId && (p.contact.name || p.contact.email)) {
       const c = await must(db.from("contacts").insert({ name: p.contact.name ?? p.contact.email, email: p.contact.email, organization_id: brandId }).select("id").single(), "add contact");
       contactId = c.id;

@@ -36,9 +36,10 @@ await db.exec(`
   -- Stricter than vanilla Postgres: functions are not executable by everyone
   -- unless a migration grants them. Catches a public page that would break.
   alter default privileges revoke execute on functions from public;
-  -- ...but, like this Supabase project, grant new functions to the API roles.
-  -- 0013 must then take back what anon shouldn't have.
-  alter default privileges grant execute on functions to anon, authenticated, service_role;
+  -- ...but, like this Supabase project, grant new functions to the API roles
+  -- only (not service_role). 0013 takes back what anon shouldn't have; 0019
+  -- gives the service role what the importer needs.
+  alter default privileges grant execute on functions to anon, authenticated;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean);
   create table storage.objects (id uuid default gen_random_uuid(), bucket_id text);
@@ -85,6 +86,25 @@ async function throws(fn) { try { await fn(); return null; } catch (e) { return 
 
 // --- Team -----------------------------------------------------------------
 const ids = Object.fromEntries((await q(`select slug, id from clients`)).map((r) => [r.slug, r.id]));
+
+// --- Service role (importer) ---------------------------------------------------
+// Runs before anything else fires the triggers: PL/pgSQL caches each trigger's
+// plan per session, with small SQL helpers folded in, and Postgres only checks
+// EXECUTE when the plan is first built. Run later, a missing grant would hide.
+console.log("\nService role");
+const svc = await db.transaction(async (tx) => {
+  await tx.query(`select set_config('request.jwt.claims', '{"role":"service_role"}', true)`);
+  await tx.exec(`set local role service_role`);
+  const d = (await tx.exec(inline(`insert into deals (client_id, title, stage, lead_type, external_ref)
+    values ($1, 'Imported deal', 'paid', 'organic', 'notion:test:1') returning id, stage, commission_pct`, [ids['e5c4pe-tech']])))[0].rows[0];
+  await tx.exec(inline(`insert into deliverables (deal_id, type, stage) values ($1, 'short', 'complete')`, [d.id]));
+  await tx.exec(inline(`insert into stage_history (deal_id, client_id, to_stage, source) values ($1, $2, 'paid', 'import')`, [d.id, ids['e5c4pe-tech']]));
+  await tx.exec(inline(`update deals set title = 'Imported deal (updated)' where id = $1`, [d.id]));
+  return d;
+});
+ok(svc.stage === "paid" && Number(svc.commission_pct) === 20, "service role can import a deal at any stage (triggers and defaults run)");
+
+
 ok(Object.keys(ids).length === 6, "six clients seeded");
 ok((await one(`select count(*)::int n from client_deal_settings`)).n === 6, "settings for every client");
 ok((await one(`select role from team_members where email = 'admin@x.com'`))?.role === "admin",
