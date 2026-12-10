@@ -9,6 +9,7 @@ import {
 import { todayAgencyDay } from "@/lib/link-schedule";
 import { ClientFilter } from "./client-filter";
 import { confirmArrival, saveFilming, saveRefilm } from "./creator-actions";
+import { CreatorMetrics } from "./creator-metrics";
 import { buttonClass, fmtDay, inputClass, labelClass, money, quietButtonClass } from "./ui";
 
 // What a creator sees in Agency OS: their own dashboard and deal tracker. No
@@ -150,24 +151,13 @@ export async function CreatorDashboard({
   const refilms = videos.filter((v) => v.stage === "revision_refilm");
   const yourTurn = arrivals.length + filming.length + refilms.length;
 
-  const sum = (rows: CreatorDeal[], pick: (d: CreatorDeal) => number | null) =>
-    rows.reduce((total, d) => total + (pick(d) ?? 0), 0);
-  const active = deals.filter((d) => d.stage !== "paid");
-  const paid = deals.filter((d) => d.stage === "paid");
-  const awaiting = deals.filter((d) => d.stage === "ar");
-
   const upcoming = videos
     .filter((v) => v.post_on && v.post_on >= today && v.stage !== "complete")
     .sort((a, b) => (a.post_on ?? "").localeCompare(b.post_on ?? ""))
     .slice(0, 8);
 
-  const tiles = [
-    { label: "Active deals", value: String(active.length) },
-    { label: "Your turn", value: String(yourTurn), hot: yourTurn > 0 },
-    { label: "Your cut, booked", value: money(sum(deals, (d) => d.creator_cut)) },
-    { label: "Your cut, brand paid", value: money(sum(paid, (d) => d.creator_cut)) },
-    { label: "Waiting on brand payment", value: money(sum(awaiting, (d) => d.creator_cut)) },
-  ];
+  // The channels in view: the one picked in the dropdown, or all of them.
+  const shownClientIds = (selectedSlug ? clients.filter((c) => c.slug === selectedSlug) : clients).map((c) => c.id);
 
   const flashMissing = flash.missing ? flash.missing.split("|") : [];
 
@@ -175,7 +165,7 @@ export async function CreatorDashboard({
     <main className="flex min-h-full flex-col bg-[var(--os-bg)]">
       <header className="border-b border-[var(--os-border)] px-6 py-4">
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--os-fg)]">Dashboard</h1>
-        <p className="mt-0.5 text-sm text-[var(--os-sidebar)]">{clientName}: your deals, your next steps and your cut.</p>
+        <p className="mt-0.5 text-sm text-[var(--os-sidebar)]">{clientName}: your inquiries, deals and money, and what&apos;s waiting on you.</p>
         <CreatorClientFilter
           clients={clients}
           selectedSlug={selectedSlug}
@@ -197,20 +187,14 @@ export async function CreatorDashboard({
           <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{flash.done}</p>
         ) : null}
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {tiles.map((t) => (
-            <div key={t.label} className="rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] px-4 py-3 shadow-sm">
-              <p className="text-xs font-medium uppercase tracking-wide text-[var(--os-sidebar)]">{t.label}</p>
-              <p className={`mt-1 text-2xl font-semibold tabular-nums ${t.hot ? "text-red-600" : "text-[var(--os-fg)]"}`}>
-                {t.value}
-              </p>
-            </div>
-          ))}
-        </div>
+        <CreatorMetrics supabase={supabase} clientIds={shownClientIds} />
+
 
         <section className="mt-6 rounded-lg border border-[var(--os-border)] bg-[var(--os-bg)] shadow-sm">
           <div className="border-b border-[var(--os-border)] px-4 py-3">
-            <h2 className="text-sm font-semibold text-[var(--os-fg)]">Your turn</h2>
+            <h2 className="text-sm font-semibold text-[var(--os-fg)]">
+              Your turn{yourTurn > 0 ? <span className="ml-2 rounded bg-red-600 px-1.5 text-xs text-white">{yourTurn}</span> : null}
+            </h2>
             <p className="mt-0.5 text-xs text-[var(--os-sidebar)]">Things only you can do. The team picks up from here.</p>
           </div>
           {yourTurn === 0 ? (

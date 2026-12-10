@@ -133,6 +133,16 @@ export const DEAL_STAGES: StageDef[] = [
       // Outreach source. Stored in deals.channel, but "channel" on screen means
       // the creator's social media channel (AGENTS.md Learned Rule 8).
       { key: "channel", label: "Source", type: "text", hint: "Email, IG DM, Upfluence…" },
+      {
+        key: "lead_type",
+        label: "Referral or organic",
+        type: "select",
+        options: [
+          { value: "organic", label: "Organic" },
+          { value: "referral", label: "Referral" },
+        ],
+        hint: "Did someone refer this brand, or did they find the creator on their own?",
+      },
       { key: "gmail_thread_url", label: "Gmail thread link", type: "url" },
       {
         key: "deliverable_requested",
@@ -181,16 +191,11 @@ export const DEAL_STAGES: StageDef[] = [
       { key: "no_contract", label: "No contract", type: "bool" },
       { key: "deal_value", label: "Deal value ($)", type: "number" },
       {
-        key: "commission_source",
-        label: "Organic or agency-sourced",
-        type: "select",
-        options: [
-          { value: "organic", label: "Organic" },
-          { value: "agency_sourced", label: "Agency-sourced" },
-        ],
-        hint: "Sets the default commission %",
+        key: "commission_pct",
+        label: "Commission %",
+        type: "number",
+        hint: "Set from Referral or organic (organic 20%, referral 30%). Change only for an unusual deal.",
       },
-      { key: "commission_pct", label: "Commission %", type: "number" },
       { key: "commission_attribution_member_id", label: "Commission attribution", type: "member", hint: "Blank means the agency" },
       { key: "close_date", label: "Close date", type: "date" },
       { key: "physical_product", label: "Physical product", type: "yesno" },

@@ -265,6 +265,9 @@ for (const row of rows) {
       next_due_on: isOpen ? day(row["Next Deadline"]) ?? day(row["Action Due"]) : null,
       direction: BOARD === "michael_rizzo" ? (/yes|true|checked/i.test(row.Outreach ?? "") ? "outbound" : "inbound") : "inbound",
       channel: null,
+      // Notion's Referral checkbox exports as Yes / No.
+      lead_type: /^(yes|true|checked)$/i.test(text(row.Referral) ?? "") ? "referral"
+        : /^(no|false)$/i.test(text(row.Referral) ?? "") ? "organic" : null,
       gmail_thread_url: firstUrl(row["Gmail Thread URL"] ?? row.gmail_thread_url),
       deliverable_requested: requested,
       deal_value: dealValue,

@@ -1,4 +1,4 @@
--- Undo migrations 0010–0016 (Agency OS) and put the database back the way the
+-- Undo migrations 0010–0018 (Agency OS) and put the database back the way the
 -- link page had it. Runs in one transaction: it all applies or none of it.
 --
 -- WARNING: this deletes every Agency OS row (deals, history, invoices, ...).
@@ -6,7 +6,7 @@
 -- tracker. `npm run test:db` checks that the link page works after it runs.
 --
 -- After running it, clear the migration history so a later push re-applies:
---   npx supabase migration repair --status reverted 0010 0011 0012 0013 0014 0015 0016 --remote=<project-ref>
+--   npx supabase migration repair --status reverted 0010 0011 0012 0013 0014 0015 0016 0017 0018 --remote=<project-ref>
 
 begin;
 
@@ -32,6 +32,7 @@ drop table if exists
   cascade;
 
 drop function if exists
+  creator_deal_metrics(),
   creator_set_refilm_footage(uuid, text),
   creator_update_filming(uuid, date, text, date),
   creator_confirm_arrival(uuid, date),

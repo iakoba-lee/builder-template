@@ -144,7 +144,7 @@ ok(deal.created_by === member["pc@x.com"], "created_by stamped");
 let res = await as("pc@x.com", () => one(`select move_deal($1, 'negotiating') r`, [deal.id]));
 ok(res.r.ok === false && res.r.missing.includes("Gmail thread link") && res.r.missing.includes("First reply sent")
    && res.r.missing.includes("Deliverable requested") && res.r.missing.includes("Source")
-   && !res.r.missing.includes("Channel"),
+   && !res.r.missing.includes("Channel") && res.r.missing.includes("Referral or organic"),
   "gate refuses with missing list: " + JSON.stringify(res.r.missing));
 ok((await one(`select count(*)::int n from stage_history where deal_id = $1`, [deal.id])).n === 0,
   "refused move writes no history");
@@ -158,12 +158,20 @@ ok((await throws(() => as("other@x.com", () => q(`select move_deal($1, 'lost', '
   "member of another client can't move it");
 
 await as("pc@x.com", async () => {
-  await q(`update deals set direction = 'inbound', channel = 'email', gmail_thread_url = 'https://mail/1',
+  await q(`update deals set direction = 'inbound', channel = 'email', lead_type = 'referral', gmail_thread_url = 'https://mail/1',
            deliverable_requested = array['long_form','short_youtube'] where id = $1`, [deal.id]);
   await q(`insert into deal_checks (deal_id, key) values ($1, 'first_reply_sent'), ($1, 'lead_fit')`, [deal.id]);
 });
 res = await as("pc@x.com", () => one(`select move_deal($1, 'negotiating') r`, [deal.id]));
 ok(res.r.ok === true, "New Contact → Negotiating once the gate is met");
+let cm = await one(`select commission_pct, commission_source from deals where id = $1`, [deal.id]);
+ok(Number(cm.commission_pct) === 30 && cm.commission_source === "agency_sourced", "referral sets commission to 30%");
+await as("pc@x.com", () => q(`update deals set lead_type = 'organic' where id = $1`, [deal.id]));
+cm = await one(`select commission_pct, commission_source from deals where id = $1`, [deal.id]);
+ok(Number(cm.commission_pct) === 20 && cm.commission_source === "organic", "switching to organic sets 20%");
+await as("pc@x.com", () => q(`update deals set commission_pct = 25 where id = $1`, [deal.id]));
+ok(Number((await one(`select commission_pct from deals where id = $1`, [deal.id])).commission_pct) === 25, "commission % can still be set by hand");
+await as("pc@x.com", () => q(`update deals set lead_type = 'referral' where id = $1`, [deal.id]));
 const h = await one(`select moved_by, moved_by_email, from_stage, to_stage from stage_history where deal_id = $1`, [deal.id]);
 ok(h.moved_by === member["pc@x.com"] && h.moved_by_email === "pc@x.com" && h.to_stage === "negotiating",
   "move logged with who and when");
@@ -423,6 +431,17 @@ await as("cr@x.com", () => q(`select creator_set_refilm_footage($1, 'https://dri
 res = await as("cr@x.com", () => one(`select move_deliverable($1, 'revision_edit') r`, [late.id]));
 ok(res.r.ok === true, "creator hands re-filmed footage to the editor");
 
+// Dashboard numbers: every deal counted (leads and Lost too), no names.
+const metrics = await as("cr@x.com", () => q(`select * from creator_deal_metrics()`));
+const caDeals = (await one(`select count(*)::int n from deals where client_id = $1`, [ids.customadventurist])).n;
+ok(metrics.length === caDeals, "creator metrics count every deal, leads included");
+ok(metrics.every((m) => !("title" in m) && !("brand_name" in m)), "creator metrics carry no titles or brands");
+ok(metrics.some((m) => m.stage === "new_contact" && m.closed_on === null), "leads have no close date");
+ok(metrics.some((m) => m.stage === "paid" && m.closed_on !== null && m.lead_type === "referral" && Number(m.received) === 3000),
+  "closed deals carry close date, referral flag and money received");
+ok((await as("cr2@x.com", () => q(`select 1 from creator_deal_metrics()`))).length === 0, "another client's creator gets no metrics");
+ok((await as("pc@x.com", () => q(`select 1 from creator_deal_metrics()`))).length === 0, "creator metrics are empty for staff");
+
 // Product arrival.
 const ship = await as("pc@x.com", () => one(`insert into deals (client_id, title) values ($1, 'CA: Gadget 2') returning id`, [ids.customadventurist]));
 await db.query(`update deals set physical_product = true where id = $1`, [ship.id]);
@@ -437,7 +456,7 @@ ok((await one(`select product_arrived_on from deals where id = $1`, [ship.id])).
 // The undo script must leave the public link page working.
 console.log("\nRollback");
 const before = await as(null, () => q(`select count(*)::int n from links where client_id = $1`, [ids.customadventurist]));
-await db.exec(readFileSync(join(MIG, "..", "rollbacks", "0010-0016_agency_os_down.sql"), "utf8"));
+await db.exec(readFileSync(join(MIG, "..", "rollbacks", "0010-0018_agency_os_down.sql"), "utf8"));
 const after = await as(null, () => q(`select count(*)::int n from links where client_id = $1`, [ids.customadventurist]));
 ok(before[0].n > 0 && after[0].n === before[0].n, "after rollback, the public page still reads its links");
 const pub = await as(null, () => q(`select slug from clients`));

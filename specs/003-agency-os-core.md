@@ -108,6 +108,26 @@ Creator logins moved into Sprint 6 at Jacob's request. They were listed as Sprin
   - add re-film footage and send it to the editor.
 
   Clicking a card does nothing yet. A creator deal page is a later step.
+- **Creator dashboard (2026-12-09):** for the channel picked, or all of them:
+  - **Charts (last 12 weeks):**
+    - inquiries per week, organic vs referral
+    - deals closed per week
+    - deal value per week
+  - **Totals:**
+    - inquiries: total, organic, referral
+    - deals: total, organic, referral
+    - open deals, lost deals
+    - all-time sponsorship value
+    - paid vs waiting to be paid
+  - **A "By source" table**, showing where each inquiry came from.
+
+  The definitions shown on the page: an inquiry is any deal entered for the channel; a deal is
+  one that reached Deal Made and wasn't lost; open means closed but not yet paid. The numbers
+  come from `creator_deal_metrics()` (0018). It counts every deal, leads and Lost included, but
+  returns no names, so the deal tracker still only shows deals from Deal Made onwards.
+- **Referral or organic** is required to leave New Contact. It sets the commission
+  automatically: organic uses the client's organic rate (20%), referral the agency rate (30%).
+  The % can be edited by hand. Deal Made no longer asks for "organic or agency-sourced."
 - **How it's enforced (migration 0016):** creators get no direct access to the deal tables.
   Their pages read through `creator_deals()` and `creator_deliverables()`. Their steps go
   through the `creator_*` functions and two moves in `move_deliverable()`. `npm run test:db`

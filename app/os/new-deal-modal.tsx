@@ -107,6 +107,16 @@ export function NewDealModal({ clients }: { clients: ClientOption[] }) {
             <input name="channel" placeholder="Email, IG DM, Upfluence…" className={inputClass} />
           </label>
           <label className={labelClass}>
+            Referral or organic
+            <select name="lead_type" required className={inputClass} defaultValue="">
+              <option value="" disabled>
+                Choose one
+              </option>
+              <option value="organic">Organic</option>
+              <option value="referral">Referral</option>
+            </select>
+          </label>
+          <label className={labelClass}>
             Gmail thread link
             <input name="gmail_thread_url" className={inputClass} />
           </label>

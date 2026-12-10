@@ -137,6 +137,7 @@ export async function createDeal(formData: FormData) {
       contact_id: contactId,
       direction: direction || null,
       channel: str(formData, "channel") || null,
+      lead_type: ["organic", "referral"].includes(str(formData, "lead_type")) ? str(formData, "lead_type") : null,
       gmail_thread_url: normalizeUrl(str(formData, "gmail_thread_url")) || null,
       deliverable_requested: formData.getAll("deliverable_requested").map(String).filter(Boolean),
     })
@@ -189,26 +190,6 @@ export async function updateDeal(formData: FormData) {
   }
   delete values.contact_name;
   delete values.contact_email;
-
-  // Picking organic or agency-sourced fills the client's default commission %.
-  if (values.commission_source && values.commission_pct == null) {
-    const { data: deal } = await supabase
-      .from("deals")
-      .select("client_id")
-      .eq("id", dealId)
-      .single();
-    const { data: settings } = await supabase
-      .from("client_deal_settings")
-      .select("commission_organic_pct, commission_agency_pct")
-      .eq("client_id", deal?.client_id)
-      .maybeSingle();
-    if (settings) {
-      values.commission_pct =
-        values.commission_source === "organic"
-          ? settings.commission_organic_pct
-          : settings.commission_agency_pct;
-    }
-  }
 
   // The owner and due date can be changed without a move.
   if (formData.has("owner_member_id")) {
