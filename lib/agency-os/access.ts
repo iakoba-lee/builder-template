@@ -10,13 +10,30 @@ import { requireTeamMember, type TeamMember } from "@/lib/data";
 //
 // Editors are provisional: Jacob will design their view later (2026-12-09).
 
-export type OsPage = "dashboard" | "tracker" | "deal" | "new_deal" | "users" | "settings";
+export type OsPage =
+  | "dashboard"
+  | "tracker"
+  | "calendar"
+  | "deal"
+  | "new_deal"
+  | "users"
+  | "settings";
 
 const STAFF = ["brand_manager", "partnerships_coordinator", "editing_manager", "posting_assistant"];
+
+// Calendar is narrower than other staff pages: no Editing Manager or Editor.
+const CALENDAR_ROLES = [
+  "admin",
+  "brand_manager",
+  "partnerships_coordinator",
+  "posting_assistant",
+  "creator",
+];
 
 export const PAGE_ACCESS: Record<OsPage, string[]> = {
   dashboard: ["admin", ...STAFF, "creator"],
   tracker: ["admin", ...STAFF, "editor", "creator"],
+  calendar: CALENDAR_ROLES,
   deal: ["admin", ...STAFF, "editor"],
   new_deal: ["admin", ...STAFF],
   users: ["admin"],
@@ -27,6 +44,7 @@ export const PAGE_ACCESS: Record<OsPage, string[]> = {
 const NAV: { page: OsPage; href: string; label: string }[] = [
   { page: "dashboard", href: "/os/dashboard", label: "Dashboard" },
   { page: "tracker", href: "/os", label: "Deal tracker" },
+  { page: "calendar", href: "/os/calendar", label: "Calendar" },
   { page: "users", href: "/os/team", label: "Users" },
 ];
 

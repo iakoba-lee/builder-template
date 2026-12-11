@@ -137,6 +137,8 @@ about this repo. A rule is worth writing only if it would change what a future s
    deal (20% organic, 30% referral). The database column is still `deals.agency_fee`; never show
    that word on screen. Jacob: "always say agency commission."
 10. [CODE] Always page Supabase/PostgREST selects that can exceed 1000 rows (use
-    `selectAllPages` in `lib/supabase/paginate.ts`, same pattern as `lib/click-counts.ts`) —
-    a single `.select()` silently truncates, which made the Agency OS dashboard show exactly
-    1000 deals after the Notion import.
+   `selectAllPages` in `lib/supabase/paginate.ts`, same pattern as `lib/click-counts.ts`) —
+   a single `.select()` silently truncates, which made the Agency OS dashboard show exactly
+   1000 deals after the Notion import.
+11. [PROCESS] When Jacob says the Agency OS build is done for the sprint, close on the product
+   (import + `/os`), not on team training or Notion read-only — cutover can lag the deadline.

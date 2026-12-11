@@ -140,10 +140,15 @@ Creator logins moved into Sprint 6 at Jacob's request. They were listed as Sprin
 | --- | --- | --- | --- | --- |
 | Dashboard | ✓ | ✓ | — | ✓ (own) |
 | Deal tracker | ✓ | ✓ | ✓ | ✓ (own) |
+| Calendar | ✓ | Brand Mgr, Coordinator, Posting (not Editing Mgr) | — | ✓ (own) |
 | Deal page | ✓ | ✓ | ✓ | — |
 | New deal | ✓ | ✓ | — | — |
 | Users | ✓ | — | — | — |
 | Settings | ✓ | ✓ | ✓ | ✓ |
+
+Calendar (`/os/calendar`) is a month view of deals by a chosen date field (stage due, deal
+closed, post deadline, date paid, film/post dates, and others). Creators see their confirmed
+deals only; Editing Manager and Editor do not get the page.
 
 ### View as (admin look-around)
 
