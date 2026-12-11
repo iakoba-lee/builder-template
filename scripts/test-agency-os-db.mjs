@@ -420,6 +420,18 @@ ok(Number(paidRow.agency_fee) === 600 && Number(paidRow.creator_cut) === 2400, "
 ok((await as("cr2@x.com", () => q(`select 1 from creator_deals()`))).length === 0, "another client's creator sees none of it");
 ok((await as("pc@x.com", () => q(`select 1 from creator_deals()`))).length === 0, "creator_deals is empty for staff");
 
+// Admin view-as: optional p_as_member_id on creator read RPCs.
+const crMemberId = (await one(`select id from team_members where email = 'cr@x.com'`)).id;
+const adminAsCr = await as("admin@x.com", () =>
+  q(`select id from creator_deals($1)`, [crMemberId]));
+ok(adminAsCr.some((r) => r.id === deal.id), "admin can read creator_deals for a creator");
+ok((await as("pc@x.com", () => q(`select 1 from creator_deals($1)`, [crMemberId]))).length === 0,
+  "non-admin cannot pass p_as_member_id to creator_deals");
+ok((await as("admin@x.com", () => q(`select 1 from creator_deliverables($1)`, [crMemberId]))).length > 0,
+  "admin can read creator_deliverables for a creator");
+ok((await as("admin@x.com", () => q(`select 1 from creator_deal_metrics($1)`, [crMemberId]))).length > 0,
+  "admin can read creator_deal_metrics for a creator");
+
 // Filming hand-off: Ready to be Filmed → Sent to Editing, by the creator.
 await as("admin@x.com", () => q(`select move_deliverable($1, 'ready_to_film', 'test setup', null, null, null, true)`, [late.id]));
 const crDlv = await as("cr@x.com", () => q(`select id, stage, missing from creator_deliverables() where id = $1`, [late.id]));

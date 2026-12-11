@@ -32,10 +32,18 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ client?: string; period?: string; error?: string; missing?: string; done?: string }>;
 }) {
-  const { supabase, member } = await requirePage("dashboard");
+  const { supabase, effective, viewAs } = await requirePage("dashboard");
   const { client: clientSlug = "", period: periodRaw, error, missing, done } = await searchParams;
-  if (isCreator(member)) {
-    return <CreatorDashboard supabase={supabase} flash={{ error, missing, done }} clientSlug={clientSlug} />;
+  if (isCreator(effective)) {
+    return (
+      <CreatorDashboard
+        supabase={supabase}
+        flash={{ error, missing, done }}
+        clientSlug={clientSlug}
+        asMemberId={viewAs?.id ?? null}
+        readOnly={!!viewAs}
+      />
+    );
   }
   const period = parseAgencyPeriod(periodRaw);
   // deals.created_at: when the deal was entered. Prefer creation over stage-move
@@ -44,8 +52,8 @@ export default async function DashboardPage({
 
   const [{ data: clients }, { data: assigned }, { data: deals }] = await Promise.all([
     supabase.from("clients").select("id, slug, name").order("name"),
-    member.id
-      ? supabase.from("team_member_clients").select("client_id").eq("team_member_id", member.id)
+    effective.id
+      ? supabase.from("team_member_clients").select("client_id").eq("team_member_id", effective.id)
       : Promise.resolve({ data: [] as { client_id: string }[] }),
     supabase
       .from("deals")
@@ -53,16 +61,21 @@ export default async function DashboardPage({
   ]);
 
   const assignedIds = new Set((assigned ?? []).map((a) => a.client_id));
-  const visibleDealClientIds = new Set((deals ?? []).map((d) => d.client_id));
+  // When viewing as a non-admin, admin RLS still returns every deal — filter to
+  // that person's assigned clients so the view matches theirs.
+  const dealsForView = (deals ?? []).filter(
+    (d) => effective.isAdmin || assignedIds.has(d.client_id),
+  );
+  const visibleDealClientIds = new Set(dealsForView.map((d) => d.client_id));
   const clientList = (clients ?? []).filter(
     (c) =>
       visibleDealClientIds.has(c.id) ||
-      member.isAdmin ||
+      effective.isAdmin ||
       assignedIds.has(c.id),
   );
   const selectedClient = clientList.find((c) => c.slug === clientSlug);
 
-  const scoped = (deals ?? []).filter((d) => {
+  const scoped = dealsForView.filter((d) => {
     if (selectedClient && d.client_id !== selectedClient.id) return false;
     if (
       periodStartDay &&

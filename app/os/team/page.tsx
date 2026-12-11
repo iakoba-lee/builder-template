@@ -1,5 +1,6 @@
 import { requirePage } from "@/lib/agency-os/access";
 import { ROLE_LABELS } from "@/lib/agency-os/stages";
+import { startViewAs } from "../view-as-actions";
 
 const ROLE_ORDER = Object.keys(ROLE_LABELS);
 
@@ -21,7 +22,7 @@ function compareName(a: string, b: string): number {
 }
 
 export default async function OsTeamPage() {
-  const { supabase } = await requirePage("users");
+  const { supabase, member } = await requirePage("users");
 
   const { data } = await supabase
     .from("team_members")
@@ -58,7 +59,8 @@ export default async function OsTeamPage() {
       <header className="border-b border-[var(--os-border)] px-6 py-5">
         <h1 className="text-2xl font-bold text-[var(--os-fg)]">Users</h1>
         <p className="mt-1 text-sm text-[var(--os-sidebar)]">
-          Everyone on the agency roster, grouped by account type.
+          Everyone on the agency roster, grouped by account type. View as opens
+          that person&apos;s Agency OS (look-around only).
         </p>
       </header>
 
@@ -78,53 +80,74 @@ export default async function OsTeamPage() {
               <div className="overflow-x-auto">
                 <table className="w-full table-fixed text-left text-sm">
                   <colgroup>
-                    <col className="w-[28%]" />
-                    <col className="w-[44%]" />
-                    <col className="w-[28%]" />
+                    <col className="w-[24%]" />
+                    <col className="w-[36%]" />
+                    <col className="w-[22%]" />
+                    <col className="w-[18%]" />
                   </colgroup>
                   <thead className="border-b border-[var(--os-border)] bg-[var(--os-muted)]/20 text-xs uppercase tracking-wide text-[var(--os-sidebar)]">
                     <tr>
                       <th className="px-4 py-2.5 font-medium">Display name</th>
                       <th className="px-4 py-2.5 font-medium">Email</th>
                       <th className="px-4 py-2.5 font-medium">Account type</th>
+                      <th className="px-4 py-2.5 font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {group.rows.length === 0 ? (
                       <tr>
-                        <td colSpan={3} className="px-4 py-6 text-sm text-[var(--os-sidebar)]">
+                        <td colSpan={4} className="px-4 py-6 text-sm text-[var(--os-sidebar)]">
                           No one with this account type yet.
                         </td>
                       </tr>
                     ) : (
-                      group.rows.map((m) => (
-                        <tr key={m.id} className="border-b border-[var(--os-border)]/40 last:border-0">
-                          <td
-                            className={`truncate px-4 py-2.5 font-medium ${
-                              m.active ? "text-[var(--os-fg)]" : "text-[var(--os-muted)]"
-                            }`}
-                          >
-                            {m.display_name}
-                            {!m.active ? (
-                              <span className="ml-2 text-xs font-normal">inactive</span>
-                            ) : null}
-                          </td>
-                          <td
-                            className={`truncate px-4 py-2.5 ${
-                              m.active ? "text-[var(--os-fg)]" : "text-[var(--os-muted)]"
-                            }`}
-                          >
-                            {m.email}
-                          </td>
-                          <td
-                            className={`truncate px-4 py-2.5 ${
-                              m.active ? "text-[var(--os-fg)]" : "text-[var(--os-muted)]"
-                            }`}
-                          >
-                            {group.label}
-                          </td>
-                        </tr>
-                      ))
+                      group.rows.map((m) => {
+                        const canView =
+                          m.active && member.id !== null && m.id !== member.id;
+                        return (
+                          <tr key={m.id} className="border-b border-[var(--os-border)]/40 last:border-0">
+                            <td
+                              className={`truncate px-4 py-2.5 font-medium ${
+                                m.active ? "text-[var(--os-fg)]" : "text-[var(--os-muted)]"
+                              }`}
+                            >
+                              {m.display_name}
+                              {!m.active ? (
+                                <span className="ml-2 text-xs font-normal">inactive</span>
+                              ) : null}
+                            </td>
+                            <td
+                              className={`truncate px-4 py-2.5 ${
+                                m.active ? "text-[var(--os-fg)]" : "text-[var(--os-muted)]"
+                              }`}
+                            >
+                              {m.email}
+                            </td>
+                            <td
+                              className={`truncate px-4 py-2.5 ${
+                                m.active ? "text-[var(--os-fg)]" : "text-[var(--os-muted)]"
+                              }`}
+                            >
+                              {group.label}
+                            </td>
+                            <td className="px-4 py-2.5">
+                              {canView ? (
+                                <form action={startViewAs}>
+                                  <input type="hidden" name="member_id" value={m.id} />
+                                  <button
+                                    type="submit"
+                                    className="text-xs font-medium text-[var(--os-accent)] hover:underline"
+                                  >
+                                    View as
+                                  </button>
+                                </form>
+                              ) : (
+                                <span className="text-xs text-[var(--os-muted)]">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>

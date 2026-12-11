@@ -44,17 +44,18 @@ stays admin-only and shows nothing about deals.
    - **History**: every stage move and field change.
 3. **My Day** (`/os/my-day`). Open deals the signed-in person owns, grouped into Overdue,
    Today, This week and Later, plus "Waiting on creator / editor" for deals owned by people who
-   don't sign in yet (see *Who signs in*). Admins can switch to anyone's view.
+   don't sign in yet (see *Who signs in*). Admins can switch to anyone's view (see **View as**).
 4. **Client deal settings** (`/os/clients/[id]`, admin only). Script owner, review
    owner, included revision rounds, extra revision fee and default commission rates.
 5. **Iron Rod import.** A script run locally that loads every Notion deal, has a dry-run mode
    and can be re-run safely (see *Import*). It is the top priority in the sprint plan.
+6. **Users** (`/os/team`, admin only). Roster by account type, with **View as** for look-around.
 
 ### Who signs in this sprint
 
 | Role | Signs in? | Sees / does |
 | --- | --- | --- |
-| Admin | Yes | Every client and field. Manages team members, client settings, overrides. |
+| Admin | Yes | Every client and field. Manages team members, client settings, overrides. Can View as any team member (look-around only). |
 | Brand Manager | Yes | Clients they're assigned to, all fields, including money. Approves the rate, records the contract and invoice. |
 | Partnerships Coordinator | Yes | Assigned clients, all fields. |
 | Editing Manager | Yes | Assigned clients, all fields. Moves editor stages for the editors. |
@@ -100,7 +101,7 @@ Creator logins moved into Sprint 6 at Jacob's request. They were listed as Sprin
 - **A creator** is a team member with role Creator, assigned to their own client.
 - **What they see:** their **Dashboard** and **Deal tracker**, with no client dropdown. Only
   confirmed deals appear, from Deal Made onwards. Money shows their cut first, next to the deal
-  value and the agency fee. They can't see brand contacts, notes, history, other team members
+  value and the agency commission. They can't see brand contacts, notes, history, other team members
   or other clients.
 - **What they can do:** their own steps, from a **Your turn** list on their dashboard:
   - confirm the product arrived
@@ -143,6 +144,15 @@ Creator logins moved into Sprint 6 at Jacob's request. They were listed as Sprin
 | New deal | ✓ | ✓ | — | — |
 | Users | ✓ | — | — | — |
 | Settings | ✓ | ✓ | ✓ | ✓ |
+
+### View as (admin look-around)
+
+An admin on `/os/team` can open any active team member's Agency OS: same menu, pages, and
+client scope that person would see. A banner shows **Viewing as {name} · Exit view**. Look-around
+only — write actions are blocked and history still attributes to the real admin. The Users page
+stays available to the real admin (Exit returns there). Creator views load through the creator
+read RPCs with an optional `p_as_member_id` that only `is_agency_admin()` may pass (migration
+0020). Decision 008 records why this is app-layer, not SQL JWT impersonation.
 
 ## Rules every stage follows
 

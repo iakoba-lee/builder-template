@@ -2,13 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePage } from "@/lib/agency-os/access";
+import { viewAsWriteBlocked } from "@/lib/agency-os/view-as";
 
 export type ProfileActionResult =
   | { ok: true; pendingConfirmation?: boolean; message?: string }
   | { error: string };
 
 export async function updateDisplayName(displayName: string): Promise<ProfileActionResult> {
-  const { supabase, member } = await requirePage("settings");
+  const { supabase, member, viewAs } = await requirePage("settings");
+  const blocked = viewAsWriteBlocked(viewAs);
+  if (blocked) return { error: blocked };
   if (!member.id) {
     return { error: "No team profile found for this account." };
   }
@@ -30,7 +33,9 @@ export async function updateDisplayName(displayName: string): Promise<ProfileAct
 }
 
 export async function updateEmail(email: string): Promise<ProfileActionResult> {
-  const { supabase, user } = await requirePage("settings");
+  const { supabase, user, viewAs } = await requirePage("settings");
+  const blocked = viewAsWriteBlocked(viewAs);
+  if (blocked) return { error: blocked };
   const cleaned = email.trim().toLowerCase();
   if (!cleaned) {
     return { error: "Email is required." };

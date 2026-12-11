@@ -32,19 +32,25 @@ export default async function DealsBoard({
 }: {
   searchParams: Promise<{ client?: string; mine?: string; new?: string; error?: string }>;
 }) {
-  const { supabase, member } = await requirePage("tracker");
+  const { supabase, effective, viewAs } = await requirePage("tracker");
   const { client: clientSlug = "", mine = "" } = await searchParams;
-  if (isCreator(member)) {
-    return <CreatorBoard supabase={supabase} clientSlug={clientSlug} />;
+  if (isCreator(effective)) {
+    return (
+      <CreatorBoard
+        supabase={supabase}
+        clientSlug={clientSlug}
+        asMemberId={viewAs?.id ?? null}
+      />
+    );
   }
-  const mayCreate = canSee("new_deal", member);
+  const mayCreate = canSee("new_deal", effective) && !viewAs;
   const today = todayAgencyDay();
 
   const [{ data: clients }, { data: assigned }, { data: members }, { data: deals }, { data: deliverables }] =
     await Promise.all([
       supabase.from("clients").select("id, slug, name").order("name"),
-      member.id
-        ? supabase.from("team_member_clients").select("client_id").eq("team_member_id", member.id)
+      effective.id
+        ? supabase.from("team_member_clients").select("client_id").eq("team_member_id", effective.id)
         : Promise.resolve({ data: [] as { client_id: string }[] }),
       supabase.from("team_members").select("id, display_name, role"),
       supabase
@@ -60,14 +66,17 @@ export default async function DealsBoard({
         .neq("stage", "complete"),
     ]);
 
-  // Only clients this person can work on have deals; the filter lists those.
-  const visibleClientIds = new Set((deals ?? []).map((d) => d.client_id));
-  const clientList = (clients ?? []).filter(
-    (c) => visibleClientIds.has(c.id) || member.isAdmin,
-  );
   const assignedIds = new Set((assigned ?? []).map((a) => a.client_id));
+  const dealsForView = (deals ?? []).filter(
+    (d) => effective.isAdmin || assignedIds.has(d.client_id),
+  );
+  // Only clients this person can work on have deals; the filter lists those.
+  const visibleClientIds = new Set(dealsForView.map((d) => d.client_id));
+  const clientList = (clients ?? []).filter(
+    (c) => visibleClientIds.has(c.id) || effective.isAdmin,
+  );
   const newDealClients = (clients ?? [])
-    .filter((c) => member.isAdmin || assignedIds.has(c.id))
+    .filter((c) => effective.isAdmin || assignedIds.has(c.id))
     .map((c) => ({ id: c.id, name: c.name }));
   const clientById = new Map((clients ?? []).map((c) => [c.id, c]));
   const memberById = new Map(((members ?? []) as Member[]).map((m) => [m.id, m]));
@@ -77,7 +86,7 @@ export default async function DealsBoard({
     (memberId && memberById.get(memberId)?.display_name) ||
     (role ? ROLE_LABELS[role] ?? role : "Unowned");
 
-  const openDeals = (deals ?? []).filter(
+  const openDeals = dealsForView.filter(
     (d) =>
       !isArchived(d.closed_at) &&
       (!selectedClient || d.client_id === selectedClient.id),
@@ -85,7 +94,7 @@ export default async function DealsBoard({
   const dealById = new Map(openDeals.map((d) => [d.id, d]));
 
   const columns = new Map<string, Card[]>(BOARD_COLUMNS.map((c) => [c.key, []]));
-  const keep = (ownerId: string | null) => !mine || ownerId === member.id;
+  const keep = (ownerId: string | null) => !mine || ownerId === effective.id;
 
   for (const d of openDeals) {
     if (d.stage === "in_production" || !columns.has(d.stage) || !keep(d.owner_member_id)) continue;

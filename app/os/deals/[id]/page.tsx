@@ -54,13 +54,25 @@ export default async function DealPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; missing?: string; for?: string; moved?: string; saved?: string }>;
 }) {
-  const { supabase } = await requirePage("deal");
+  const { supabase, effective, viewAs } = await requirePage("deal");
   const { id } = await params;
   const flash = await searchParams;
   const today = todayAgencyDay();
+  const readOnly = !!viewAs;
 
   const { data: deal } = await supabase.from("deals").select("*").eq("id", id).maybeSingle();
   if (!deal) notFound();
+
+  // Viewing as a non-admin: only show deals on their assigned clients.
+  if (!effective.isAdmin && effective.id) {
+    const { data: assigned } = await supabase
+      .from("team_member_clients")
+      .select("client_id")
+      .eq("team_member_id", effective.id)
+      .eq("client_id", deal.client_id)
+      .maybeSingle();
+    if (!assigned) notFound();
+  }
 
   const [
     { data: client },
@@ -153,6 +165,7 @@ export default async function DealPage({
         ← Deal tracker
       </Link>
 
+      <fieldset disabled={readOnly} className="min-w-0 border-0 p-0 disabled:opacity-90">
       {/* Header ----------------------------------------------------------- */}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -620,6 +633,7 @@ export default async function DealPage({
           </details>
         ) : null}
       </section>
+      </fieldset>
     </main>
   );
 }

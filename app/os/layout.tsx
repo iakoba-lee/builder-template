@@ -2,6 +2,7 @@ import { requireTeamMember } from "@/lib/data";
 import { navItems } from "@/lib/agency-os/access";
 import { ROLE_LABELS } from "@/lib/agency-os/stages";
 import { OsNav } from "./os-nav";
+import { ViewAsBanner } from "./view-as-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ const osTokens = {
 // from the client link-page admin at /admin, with no client branding, and
 // proxy.ts returns 404 for /os on any client custom domain.
 export default async function OsLayout({ children }: { children: React.ReactNode }) {
-  const { member } = await requireTeamMember();
+  const { member, viewAs, effective } = await requireTeamMember();
 
   return (
     <div
@@ -33,11 +34,18 @@ export default async function OsLayout({ children }: { children: React.ReactNode
     >
       <div className="flex h-full">
         <OsNav
-          name={member.display_name}
-          roleLabel={ROLE_LABELS[member.role] ?? member.role}
-          items={navItems(member)}
+          name={effective.display_name}
+          roleLabel={ROLE_LABELS[effective.role] ?? effective.role}
+          items={navItems(effective)}
+          signedInAs={viewAs ? member.display_name : null}
         />
         <div className="min-w-0 flex-1 overflow-y-auto bg-[var(--os-bg)]">
+          {viewAs ? (
+            <ViewAsBanner
+              name={viewAs.display_name}
+              roleLabel={ROLE_LABELS[viewAs.role] ?? viewAs.role}
+            />
+          ) : null}
           {children}
         </div>
       </div>

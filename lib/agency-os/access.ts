@@ -38,16 +38,22 @@ export function navItems(member: TeamMember): { href: string; label: string }[] 
   return NAV.filter((item) => canSee(item.page, member)).map(({ href, label }) => ({ href, label }));
 }
 
+export function firstAllowedHref(member: TeamMember): string {
+  return NAV.find((item) => canSee(item.page, member))?.href ?? "/os/settings";
+}
+
 export function isCreator(member: TeamMember): boolean {
   return member.role === "creator" && !member.isAdmin;
 }
 
 // Use at the top of every Agency OS page and action.
+// Page ACL uses `effective` (who you're looking as), except Users, which
+// always checks the real signed-in admin so Exit is never stranded.
 export async function requirePage(page: OsPage) {
   const ctx = await requireTeamMember();
-  if (!canSee(page, ctx.member)) {
-    const fallback = NAV.find((item) => canSee(item.page, ctx.member))?.href ?? "/os/settings";
-    redirect(fallback);
+  const gate = page === "users" ? ctx.member : ctx.effective;
+  if (!canSee(page, gate)) {
+    redirect(firstAllowedHref(ctx.effective));
   }
   return ctx;
 }

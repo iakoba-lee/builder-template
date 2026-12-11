@@ -133,3 +133,6 @@ about this repo. A rule is worth writing only if it would change what a future s
    Adventurist, Ben Kimball AI…) and "source" for where a deal came from (Email, IG DM,
    Upfluence…). The database column for source is still `deals.channel`; never show that name
    on screen. Jacob: "channel refers to the social media channel."
+9. [UX] Always say "agency commission", never "agency fee" or "fee", for the agency's cut of a
+   deal (20% organic, 30% referral). The database column is still `deals.agency_fee`; never show
+   that word on screen. Jacob: "always say agency commission."

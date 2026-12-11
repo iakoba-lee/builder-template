@@ -41,11 +41,14 @@ export function OsNav({
   name,
   roleLabel,
   items,
+  signedInAs = null,
 }: {
   name: string;
   roleLabel: string;
   // From the page-access table (lib/agency-os/access.ts).
   items: { href: string; label: string }[];
+  // When an admin is viewing as someone else, show who is really signed in.
+  signedInAs?: string | null;
 }) {
   const pathname = usePathname();
   const collapsed = useSyncExternalStore(subscribe, readCollapsed, () => false);
@@ -111,6 +114,11 @@ export function OsNav({
       <div className="mt-auto border-t border-[var(--os-muted)]/30 px-2 pt-4">
         <p className="truncate text-sm font-medium">{name}</p>
         <p className="truncate text-xs text-[var(--os-muted)]">{roleLabel}</p>
+        {signedInAs ? (
+          <p className="mt-1 truncate text-[10px] text-[var(--os-muted)]">
+            Signed in as {signedInAs}
+          </p>
+        ) : null}
         <Link
           href="/os/settings"
           className={`mt-3 block text-xs transition-colors ${

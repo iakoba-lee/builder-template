@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePage } from "@/lib/agency-os/access";
+import { viewAsWriteBlocked } from "@/lib/agency-os/view-as";
 
 // A creator's own steps (spec 003, "Creator accounts"). Each goes through a
 // database function that checks it's their client and their stage; moves
@@ -25,7 +26,9 @@ function back(params: Record<string, string>, hash = ""): never {
 }
 
 export async function confirmArrival(formData: FormData) {
-  const { supabase } = await requirePage("dashboard");
+  const { supabase, viewAs } = await requirePage("dashboard");
+  const blocked = viewAsWriteBlocked(viewAs);
+  if (blocked) back({ error: blocked });
   const { error } = await supabase.rpc("creator_confirm_arrival", {
     p_deal_id: str(formData, "deal_id"),
     p_arrived_on: str(formData, "arrived_on") || null,
@@ -35,7 +38,9 @@ export async function confirmArrival(formData: FormData) {
 }
 
 export async function saveFilming(formData: FormData) {
-  const { supabase } = await requirePage("dashboard");
+  const { supabase, viewAs } = await requirePage("dashboard");
+  const blocked = viewAsWriteBlocked(viewAs);
+  if (blocked) back({ error: blocked });
   const id = str(formData, "deliverable_id");
   const { error } = await supabase.rpc("creator_update_filming", {
     p_deliverable_id: id,
@@ -64,7 +69,9 @@ export async function saveFilming(formData: FormData) {
 }
 
 export async function saveRefilm(formData: FormData) {
-  const { supabase } = await requirePage("dashboard");
+  const { supabase, viewAs } = await requirePage("dashboard");
+  const blocked = viewAsWriteBlocked(viewAs);
+  if (blocked) back({ error: blocked });
   const id = str(formData, "deliverable_id");
   const { error } = await supabase.rpc("creator_set_refilm_footage", {
     p_deliverable_id: id,
