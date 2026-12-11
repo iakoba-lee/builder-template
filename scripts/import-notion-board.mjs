@@ -271,7 +271,9 @@ for (const row of rows) {
   if (seenRefs.has(ref)) { problems.duplicateRefs.push({ name, other: seenRefs.get(ref) }); continue; }
   seenRefs.set(ref, name);
 
-  const requested = requestedKeys(row.Deliverables, row.Length);
+  let requested = requestedKeys(row.Deliverables, row.Length);
+  // Iron Rod has no Deliverables column, so "Short Form" names no platform:
+  // the posted links say where it went (Jacob 2026-12-10).
   const rawDeliverables = [text(row.Deliverables), text(row.Length)].filter(Boolean).join(" / ");
   if (rawDeliverables && requested.length === 0) {
     problems.unmappedDeliverables.set(rawDeliverables, (problems.unmappedDeliverables.get(rawDeliverables) ?? 0) + 1);
@@ -282,6 +284,9 @@ for (const row of rows) {
     ["instagram", firstUrl(row["Instagram Link"])],
     ["tiktok", firstUrl(row["TikTok Link"])],
   ].filter(([, url]) => url);
+  if (IRON_ROD && requested.length === 1 && requested[0] === "short_youtube" && !/youtube|\byt\b/i.test(row.Deliverables ?? "")) {
+    requested = posts.length >= 2 ? ["cross_posted_short"] : posts.length === 1 ? [`short_${posts[0][0]}`] : requested;
+  }
 
   const notes = [
     text(row.Notes),
@@ -323,7 +328,10 @@ for (const row of rows) {
       direction: BOARD === "michael_rizzo" ? (/yes|true|checked/i.test(row.Outreach ?? "") ? "outbound" : "inbound") : "inbound",
       channel: SOURCE ?? null,
       // Notion's Referral checkbox exports as Yes / No.
-      lead_type: /^(yes|true|checked)$/i.test(text(row.Referral) ?? "") ? "referral"
+      // Michael Rizzo: Outreach = Yes is a referral (Jacob 2026-12-10).
+      lead_type: BOARD === "michael_rizzo" ? (/yes|true|checked/i.test(row.Outreach ?? "") ? "referral" : "organic")
+        : IRON_ROD ? "organic"
+        : /^(yes|true|checked)$/i.test(text(row.Referral) ?? "") ? "referral"
         : /^(no|false)$/i.test(text(row.Referral) ?? "") ? "organic" : null,
       gmail_thread_url: firstUrl(row["Gmail Thread URL"] ?? row.gmail_thread_url),
       deliverable_requested: requested,
