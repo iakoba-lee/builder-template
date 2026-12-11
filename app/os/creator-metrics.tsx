@@ -64,14 +64,18 @@ export async function CreatorMetrics({
   clientIds,
   split,
   asMemberId = null,
+  agency = false,
 }: {
   supabase: Supabase;
   clientIds: string[];
   split: MoneySplit;
   asMemberId?: string | null;
+  // The agency's own dashboard: same page, read through the team's table
+  // access across every channel they can see, worded for the agency.
+  agency?: boolean;
 }) {
   const ids = new Set(clientIds);
-  const data = asMemberId
+  const data = asMemberId || agency
     ? await loadCreatorMetricsAsAdmin(supabase, clientIds)
     : ((await supabase.rpc("creator_deal_metrics")).data as Metric[] | null);
   const rows = ((data ?? []) as Metric[])
@@ -134,11 +138,11 @@ export async function CreatorMetrics({
         <div>
           <h2 className="text-sm font-semibold text-[var(--os-fg)]">Money from closed deals</h2>
           <p className="text-xs text-[var(--os-sidebar)]">
-            What brands pay, what the agency keeps, and what you take home. Lost deals aren&apos;t counted.
+            What brands pay, what the agency keeps, and what {agency ? "creators take" : "you take"} home. Lost deals aren&apos;t counted.
           </p>
         </div>
         <div className="grid gap-4 xl:grid-cols-3">
-          <MoneyStat title="Your take" value={money(split.take)}>
+          <MoneyStat title={agency ? "Creator take" : "Your take"} value={money(split.take)}>
             <div className="mt-4 w-full max-w-xs">
               <div className="flex justify-between gap-3 text-xs text-[var(--os-sidebar)]">
                 <TakeDealsTip label="Paid" total={money(split.takePaid)} deals={split.paidDeals} align="left" />
@@ -147,7 +151,7 @@ export async function CreatorMetrics({
               <div
                 className="mt-1.5 flex h-3 gap-[2px] overflow-hidden rounded"
                 role="img"
-                aria-label={`Your take: ${money(split.takePaid)} paid, ${money(split.takeWaiting)} waiting to be paid`}
+                aria-label={`${agency ? "Creator take" : "Your take"}: ${money(split.takePaid)} paid, ${money(split.takeWaiting)} waiting to be paid`}
               >
                 {split.take > 0 && split.takePaid > 0 ? (
                   <div style={{ width: `${(split.takePaid / split.take) * 100}%`, background: SINGLE }} />
@@ -165,7 +169,9 @@ export async function CreatorMetrics({
                 <ul className="pointer-events-none absolute left-1/2 top-full z-20 mt-1 hidden w-max -translate-x-1/2 space-y-1 rounded-md border border-[var(--os-border)] bg-white px-3 py-2 text-left text-xs text-[var(--os-sidebar)] shadow-md group-hover:block">
                   {split.byRate.map((r) => (
                     <li key={r.pct}>
-                      {r.pct}% on {r.deals} {r.label} deal{r.deals === 1 ? "" : "s"}: {money(r.fee)}
+                      {r.pct === 0
+                        ? `${r.deals} deal${r.deals === 1 ? "" : "s"} with no commission set`
+                        : `${r.pct}% on ${r.deals} ${r.label} deal${r.deals === 1 ? "" : "s"}: ${money(r.fee)}`}
                     </li>
                   ))}
                 </ul>

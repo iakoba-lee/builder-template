@@ -24,7 +24,7 @@ import { buttonClass, fmtDay, inputClass, labelClass, quietButtonClass } from ".
 
 type Supabase = Awaited<ReturnType<typeof requireTeamMember>>["supabase"];
 
-type CreatorDeal = {
+export type CreatorDeal = {
   id: string;
   client_id: string;
   title: string;
@@ -154,7 +154,7 @@ const dealName = (d: CreatorDeal) => d.brand_name || d.title;
 
 // Closed deals → brand price, agency commission and the creator's take, with the fee
 // grouped by rate. Paid share of their take follows what the brand has paid.
-function moneySplit(deals: CreatorDeal[]): MoneySplit {
+export function moneySplit(deals: CreatorDeal[]): MoneySplit {
   let value = 0, fee = 0, takePaid = 0;
   const byRate = new Map<number, { deals: number; fee: number }>();
   const feeRows: MoneySplit["feeRows"] = [];
