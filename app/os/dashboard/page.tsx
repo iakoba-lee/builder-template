@@ -6,6 +6,7 @@ import {
   agencyPeriodStartDay,
   parseAgencyPeriod,
 } from "@/lib/link-schedule";
+import { selectAllPages } from "@/lib/supabase/paginate";
 import { ClientFilter } from "../client-filter";
 import { PeriodFilter } from "../period-filter";
 import { money } from "../ui";
@@ -50,20 +51,36 @@ export default async function DashboardPage({
   // history — every deal has it, and Open/Paid/Lost still use current stage.
   const periodStartDay = agencyPeriodStartDay(period);
 
-  const [{ data: clients }, { data: assigned }, { data: deals }] = await Promise.all([
+  const [{ data: clients }, { data: assigned }, deals] = await Promise.all([
     supabase.from("clients").select("id, slug, name").order("name"),
     effective.id
       ? supabase.from("team_member_clients").select("client_id").eq("team_member_id", effective.id)
       : Promise.resolve({ data: [] as { client_id: string }[] }),
-    supabase
-      .from("deals")
-      .select("id, client_id, stage, channel, direction, deal_value, closed_at, created_at"),
+    // PostgREST caps one response at 1000 rows; page so every deal is counted.
+    selectAllPages<{
+      id: string;
+      client_id: string;
+      stage: string;
+      channel: string | null;
+      direction: string | null;
+      deal_value: number | null;
+      closed_at: string | null;
+      created_at: string | null;
+    }>(
+      (from, to) =>
+        supabase
+          .from("deals")
+          .select("id, client_id, stage, channel, direction, deal_value, closed_at, created_at")
+          .order("id", { ascending: true })
+          .range(from, to),
+      "deals",
+    ),
   ]);
 
   const assignedIds = new Set((assigned ?? []).map((a) => a.client_id));
   // When viewing as a non-admin, admin RLS still returns every deal — filter to
   // that person's assigned clients so the view matches theirs.
-  const dealsForView = (deals ?? []).filter(
+  const dealsForView = deals.filter(
     (d) => effective.isAdmin || assignedIds.has(d.client_id),
   );
   const visibleDealClientIds = new Set(dealsForView.map((d) => d.client_id));

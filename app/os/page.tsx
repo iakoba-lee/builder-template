@@ -4,6 +4,7 @@ import { canSee, isCreator, requirePage } from "@/lib/agency-os/access";
 import { CreatorBoard } from "./creator-views";
 import { BOARD_COLUMNS, ROLE_LABELS, isArchived, stageLabel } from "@/lib/agency-os/stages";
 import { todayAgencyDay } from "@/lib/link-schedule";
+import { selectAllPages } from "@/lib/supabase/paginate";
 import { BoardFilters } from "./board-filters";
 import { NewDealModal } from "./new-deal-modal";
 import { fmtDay, money, type Member } from "./ui";
@@ -46,28 +47,62 @@ export default async function DealsBoard({
   const mayCreate = canSee("new_deal", effective) && !viewAs;
   const today = todayAgencyDay();
 
-  const [{ data: clients }, { data: assigned }, { data: members }, { data: deals }, { data: deliverables }] =
+  type BoardDeal = {
+    id: string;
+    client_id: string;
+    title: string;
+    stage: string;
+    owner_role: string | null;
+    owner_member_id: string | null;
+    next_due_on: string | null;
+    closed_at: string | null;
+    deal_value: number | null;
+  };
+  type BoardDeliverable = {
+    id: string;
+    deal_id: string;
+    type: string;
+    label: string | null;
+    stage: string | null;
+    owner_role: string | null;
+    owner_member_id: string | null;
+    next_due_on: string | null;
+  };
+
+  const [{ data: clients }, { data: assigned }, { data: members }, deals, deliverables] =
     await Promise.all([
       supabase.from("clients").select("id, slug, name").order("name"),
       effective.id
         ? supabase.from("team_member_clients").select("client_id").eq("team_member_id", effective.id)
         : Promise.resolve({ data: [] as { client_id: string }[] }),
       supabase.from("team_members").select("id, display_name, role"),
-      supabase
-        .from("deals")
-        .select(
-          "id, client_id, title, stage, owner_role, owner_member_id, next_due_on, closed_at, deal_value",
-        )
-        .neq("stage", "lost"),
-      supabase
-        .from("deliverables")
-        .select("id, deal_id, type, label, stage, owner_role, owner_member_id, next_due_on")
-        .not("stage", "is", null)
-        .neq("stage", "complete"),
+      selectAllPages<BoardDeal>(
+        (from, to) =>
+          supabase
+            .from("deals")
+            .select(
+              "id, client_id, title, stage, owner_role, owner_member_id, next_due_on, closed_at, deal_value",
+            )
+            .neq("stage", "lost")
+            .order("id", { ascending: true })
+            .range(from, to),
+        "deals",
+      ),
+      selectAllPages<BoardDeliverable>(
+        (from, to) =>
+          supabase
+            .from("deliverables")
+            .select("id, deal_id, type, label, stage, owner_role, owner_member_id, next_due_on")
+            .not("stage", "is", null)
+            .neq("stage", "complete")
+            .order("id", { ascending: true })
+            .range(from, to),
+        "deliverables",
+      ),
     ]);
 
   const assignedIds = new Set((assigned ?? []).map((a) => a.client_id));
-  const dealsForView = (deals ?? []).filter(
+  const dealsForView = deals.filter(
     (d) => effective.isAdmin || assignedIds.has(d.client_id),
   );
   // Only clients this person can work on have deals; the filter lists those.
@@ -110,10 +145,11 @@ export default async function DealsBoard({
       value: d.deal_value == null ? null : Number(d.deal_value),
     });
   }
-  for (const v of deliverables ?? []) {
+  for (const v of deliverables) {
     const d = dealById.get(v.deal_id);
-    if (!d || d.stage !== "in_production" || !columns.has(v.stage) || !keep(v.owner_member_id)) continue;
-    columns.get(v.stage)!.push({
+    const stage = v.stage;
+    if (!d || !stage || d.stage !== "in_production" || !columns.has(stage) || !keep(v.owner_member_id)) continue;
+    columns.get(stage)!.push({
       key: v.id,
       dealId: d.id,
       title: `${d.title} — ${v.label || v.type.replace("_", " ")}`,

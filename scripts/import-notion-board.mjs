@@ -43,9 +43,9 @@ const COMMIT = args.includes("--commit");
 // no Lost); --limit N stops after N deals.
 const ONLY_CONFIRMED = args.includes("--only-confirmed");
 const LIMIT = arg("limit") ? Number(arg("limit")) : Infinity;
-// Where the board's deals came from, when the board has no source column
-// (e.g. --source Email: every Kimball AI deal came in by email, Jacob 2026-12-09).
-const SOURCE = arg("source");
+// Where the board's deals came from. Default Email — every current board is
+// email-sourced (Jacob 2026-12-10). Override with --source only if a board differs.
+const SOURCE = arg("source") ?? "Email";
 if (!BOARD || !FILE) {
   console.error('Usage: node scripts/import-notion-board.mjs --board kimball_ai --file "<export>_all.csv" [--commit]');
   process.exit(1);

@@ -1,4 +1,5 @@
 import { agencyDay } from "@/lib/link-schedule";
+import { selectAllPages } from "@/lib/supabase/paginate";
 
 // Admin look-around for a creator: same filters as creator_deals() /
 // creator_deliverables() / creator_deal_metrics(), but queried through the
@@ -86,15 +87,21 @@ export async function loadCreatorDealsAsAdmin(
   clientIds: string[],
 ): Promise<AdminCreatorDeal[]> {
   if (clientIds.length === 0) return [];
-  const { data } = await supabase
-    .from("deals")
-    .select(
-      "id, client_id, title, stage, deliverable_requested, post_deadline, physical_product, product_arrived_on, close_date, deal_value, commission_amount, commission_pct, closed_at, organizations!deals_brand_org_id_fkey(name), payments(amount)",
-    )
-    .in("client_id", clientIds)
-    .in("stage", [...CONFIRMED]);
+  const data = await selectAllPages<Record<string, unknown>>(
+    (from, to) =>
+      supabase
+        .from("deals")
+        .select(
+          "id, client_id, title, stage, deliverable_requested, post_deadline, physical_product, product_arrived_on, close_date, deal_value, commission_amount, commission_pct, closed_at, organizations!deals_brand_org_id_fkey(name), payments(amount)",
+        )
+        .in("client_id", clientIds)
+        .in("stage", [...CONFIRMED])
+        .order("id", { ascending: true })
+        .range(from, to),
+    "creator deals",
+  );
 
-  return ((data ?? []) as Record<string, unknown>[]).map((d) => {
+  return data.map((d) => {
     const value = d.deal_value == null ? null : Number(d.deal_value);
     const fee = feeOf(value, d.commission_amount as number | null, d.commission_pct as number | null);
     const org = d.organizations as { name: string } | { name: string }[] | null;
@@ -126,15 +133,19 @@ export async function loadCreatorDeliverablesAsAdmin(
   clientIds: string[],
 ): Promise<AdminCreatorVideo[]> {
   if (clientIds.length === 0) return [];
-  const { data } = await supabase
-    .from("deliverables")
-    .select(
-      "id, deal_id, type, label, stage, owner_role, next_due_on, script_url, planned_film_on, filmed_on, footage_url, post_on, posted_on, deals!inner(client_id, stage), revision_rounds(id, round_number, new_footage_url, revision_items(text, position))",
-    )
-    .in("deals.client_id", clientIds)
-    .in("deals.stage", [...CONFIRMED]);
-
-  const rows = (data ?? []) as Record<string, unknown>[];
+  const rows = await selectAllPages<Record<string, unknown>>(
+    (from, to) =>
+      supabase
+        .from("deliverables")
+        .select(
+          "id, deal_id, type, label, stage, owner_role, next_due_on, script_url, planned_film_on, filmed_on, footage_url, post_on, posted_on, deals!inner(client_id, stage), revision_rounds(id, round_number, new_footage_url, revision_items(text, position))",
+        )
+        .in("deals.client_id", clientIds)
+        .in("deals.stage", [...CONFIRMED])
+        .order("id", { ascending: true })
+        .range(from, to),
+    "creator deliverables",
+  );
   const videos: AdminCreatorVideo[] = [];
 
   for (const v of rows) {
@@ -184,12 +195,18 @@ export async function loadCreatorMetricsAsAdmin(
   clientIds: string[],
 ): Promise<AdminCreatorMetric[]> {
   if (clientIds.length === 0) return [];
-  const { data } = await supabase
-    .from("deals")
-    .select("client_id, stage, lead_type, channel, created_at, close_date, deal_value, payments(amount)")
-    .in("client_id", clientIds);
+  const data = await selectAllPages<Record<string, unknown>>(
+    (from, to) =>
+      supabase
+        .from("deals")
+        .select("client_id, stage, lead_type, channel, created_at, close_date, deal_value, payments(amount)")
+        .in("client_id", clientIds)
+        .order("id", { ascending: true })
+        .range(from, to),
+    "creator metrics",
+  );
 
-  return ((data ?? []) as Record<string, unknown>[]).map((d) => {
+  return data.map((d) => {
     const stage = d.stage as string;
     const confirmed = (CONFIRMED as readonly string[]).includes(stage);
     const payments = (d.payments as { amount: number }[] | null) ?? [];
